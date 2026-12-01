@@ -81,10 +81,12 @@ bool isCareersRoute(BuildContext context) {
 void openCareersPage(BuildContext context, {bool apply = false}) =>
     openRoute(context, AppRoutes.careers, arguments: apply ? CareersPageArgs.apply : null);
 
-/// Top-level pages listed in the navigation beside the homepage sections.
+/// Top-level pages beside the homepage sections. The navigation bar lists
+/// the Portfolio; Industries sits in the Services menu. Both are in the footer.
 enum SitePage {
+  /// Client work, YODYNIX products and every demo project (formerly Our Work
+  /// and Demo Projects; `/our-work` and `/demo-projects` still open it).
   portfolio('Portfolio', AppRoutes.portfolio),
-  ourWork('Our Work', AppRoutes.ourWork),
   industries('Industries', AppRoutes.industries);
 
   const SitePage(this.label, this.route);
@@ -93,7 +95,8 @@ enum SitePage {
   final String route;
 }
 
-/// The [SitePage] shown by the route that owns [context], if any.
+/// The [SitePage] shown by the route that owns [context], if any. Case
+/// studies and demonstration projects belong to the Portfolio.
 SitePage? currentSitePage(BuildContext context) {
   final name = ModalRoute.of(context)?.settings.name;
   if (name == null) return null;

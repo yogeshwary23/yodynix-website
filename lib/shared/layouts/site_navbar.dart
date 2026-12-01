@@ -91,16 +91,23 @@ class SiteNavbar extends StatelessWidget {
                       child: Row(
                         children: [
                           for (final section in SiteSection.navigation) ...[
-                            if (section == SiteSection.careers)
-                              for (final page in SitePage.values)
-                                _NavItem(label: page.label, active: page == sitePage, onTap: () => openSitePage(context, page)),
+                            if (section == SiteSection.expertise)
+                              _NavItem(
+                                label: SitePage.portfolio.label,
+                                active: sitePage == SitePage.portfolio,
+                                onTap: () => openSitePage(context, SitePage.portfolio),
+                              ),
                             if (section == SiteSection.about)
                               _DropdownNavItem(
                                 label: 'About',
                                 active: isActive(section),
                                 onTitleTap: () => openAboutPage(context, AboutPage.defaultPage),
-                                menuBuilder: (run) =>
-                                    _AboutMenu(current: aboutPage, onSelect: (page) => run(() => openAboutPage(context, page))),
+                                menuBuilder: (run) => _AboutMenu(
+                                  current: aboutPage,
+                                  careersActive: isCareersRoute(context),
+                                  onSelect: (page) => run(() => openAboutPage(context, page)),
+                                  onCareers: () => run(() => openCareersPage(context)),
+                                ),
                               )
                             else if (section == SiteSection.services)
                               _DropdownNavItem(
@@ -111,15 +118,14 @@ class SiteNavbar extends StatelessWidget {
                                   current: service,
                                   onSelect: (s) => run(() => openServicePage(context, s)),
                                   onViewAll: () => run(() => goToSection(context, SiteSection.services)),
+                                  onIndustries: () => run(() => openSitePage(context, SitePage.industries)),
                                 ),
                               )
                             else
                               _NavItem(
                                 label: section.navLabel!,
                                 active: isActive(section),
-                                onTap: () => section == SiteSection.careers
-                                    ? openCareersPage(context)
-                                    : goToSection(context, section),
+                                onTap: () => goToSection(context, section),
                               ),
                           ],
                           const SizedBox(width: 20),
@@ -175,7 +181,9 @@ class SiteNavbar extends StatelessWidget {
 }
 
 /// On an About, Services, Expertise, service or Careers page that area's
-/// item is active, whatever the homepage scroll position underneath.
+/// item is active, whatever the homepage scroll position underneath. Careers
+/// sits under About and Industries under Services; on the Portfolio only its
+/// own item is lit.
 bool Function(SiteSection) _activeResolver(
   SiteSection scrolled,
   AboutPage? aboutPage,
@@ -185,11 +193,11 @@ bool Function(SiteSection) _activeResolver(
   SiteSection? sectionPage,
 }) {
   return (s) {
+    if (page == SitePage.industries) return s == SiteSection.services;
     if (page != null) return false;
     if (sectionPage != null) return s == sectionPage;
-    if (aboutPage != null) return s == SiteSection.about;
+    if (aboutPage != null || careers) return s == SiteSection.about;
     if (service != null) return s == SiteSection.services;
-    if (careers) return s == SiteSection.careers;
     return scrolled == s;
   };
 }
@@ -423,10 +431,12 @@ class _DropdownNavItemState extends State<_DropdownNavItem> with SingleTickerPro
 }
 
 class _AboutMenu extends StatelessWidget {
-  const _AboutMenu({required this.current, required this.onSelect});
+  const _AboutMenu({required this.current, required this.careersActive, required this.onSelect, required this.onCareers});
 
   final AboutPage? current;
+  final bool careersActive;
   final ValueChanged<AboutPage> onSelect;
+  final VoidCallback onCareers;
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +473,20 @@ class _AboutMenu extends StatelessWidget {
                 ),
               ),
               for (final page in AboutPage.values)
-                _AboutMenuItem(page: page, active: page == current, onTap: () => onSelect(page)),
+                _AboutMenuItem(
+                  icon: page.icon,
+                  title: page.title,
+                  summary: page.summary,
+                  active: page == current,
+                  onTap: () => onSelect(page),
+                ),
+              _AboutMenuItem(
+                icon: Icons.work_outline_rounded,
+                title: 'Careers',
+                summary: 'Open positions and how to apply to join the team.',
+                active: careersActive,
+                onTap: onCareers,
+              ),
             ],
           ),
         ),
@@ -473,9 +496,11 @@ class _AboutMenu extends StatelessWidget {
 }
 
 class _AboutMenuItem extends StatefulWidget {
-  const _AboutMenuItem({required this.page, required this.active, required this.onTap});
+  const _AboutMenuItem({required this.icon, required this.title, required this.summary, required this.active, required this.onTap});
 
-  final AboutPage page;
+  final IconData icon;
+  final String title;
+  final String summary;
   final bool active;
   final VoidCallback onTap;
 
@@ -488,14 +513,13 @@ class _AboutMenuItemState extends State<_AboutMenuItem> {
 
   @override
   Widget build(BuildContext context) {
-    final page = widget.page;
     final active = widget.active;
     final lit = active || _hover;
 
     return Semantics(
       button: true,
       selected: active,
-      label: page.title,
+      label: widget.title,
       excludeSemantics: true,
       child: InkWell(
         onTap: widget.onTap,
@@ -525,7 +549,7 @@ class _AboutMenuItemState extends State<_AboutMenuItem> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: lit ? AppColors.primary : AppColors.lightGrey),
                 ),
-                child: Icon(page.icon, size: 19, color: lit ? AppColors.onPrimary : AppColors.ink),
+                child: Icon(widget.icon, size: 19, color: lit ? AppColors.onPrimary : AppColors.ink),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -533,7 +557,7 @@ class _AboutMenuItemState extends State<_AboutMenuItem> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      page.title,
+                      widget.title,
                       style: AppTypography.body(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -543,7 +567,7 @@ class _AboutMenuItemState extends State<_AboutMenuItem> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      page.summary,
+                      widget.summary,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(fontSize: 12.5, color: AppColors.muted, height: 1.4),
@@ -578,11 +602,12 @@ class _AboutMenuItemState extends State<_AboutMenuItem> {
 
 /// Two-column menu of the services, each opening its own page.
 class _ServicesMenu extends StatelessWidget {
-  const _ServicesMenu({required this.current, required this.onSelect, required this.onViewAll});
+  const _ServicesMenu({required this.current, required this.onSelect, required this.onViewAll, required this.onIndustries});
 
   final ServiceOffering? current;
   final ValueChanged<ServiceOffering> onSelect;
   final VoidCallback onViewAll;
+  final VoidCallback onIndustries;
 
   @override
   Widget build(BuildContext context) {
@@ -633,19 +658,24 @@ class _ServicesMenu extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: AppColors.border),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: onViewAll,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  label: const Text('View all services'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                    textStyle: AppTypography.body(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.2),
-                  ),
-                ),
+              Wrap(
+                children: [
+                  for (final (label, icon, onPressed) in [
+                    ('View all services', Icons.arrow_forward_rounded, onViewAll),
+                    ('Industries we serve', Icons.domain_rounded, onIndustries),
+                  ])
+                    TextButton.icon(
+                      onPressed: onPressed,
+                      iconAlignment: IconAlignment.end,
+                      icon: Icon(icon, size: 16),
+                      label: Text(label),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.accent,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                        textStyle: AppTypography.body(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.2),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
@@ -800,18 +830,17 @@ class MobileNavDrawer extends StatelessWidget {
                 child: ListView(
                   children: [
                     for (final section in SiteSection.navigation) ...[
-                      if (section == SiteSection.careers)
-                        for (final page in SitePage.values)
-                          _DrawerItem(
-                            label: page.label,
-                            active: page == sitePage,
-                            onTap: () => navigate(() => openSitePage(context, page)),
-                          ),
+                      if (section == SiteSection.expertise)
+                        _DrawerItem(
+                          label: SitePage.portfolio.label,
+                          active: sitePage == SitePage.portfolio,
+                          onTap: () => navigate(() => openSitePage(context, SitePage.portfolio)),
+                        ),
                       if (section == SiteSection.about)
                         _DrawerGroup(
                           label: 'About',
                           active: isActive(section),
-                          initiallyExpanded: aboutPage != null,
+                          initiallyExpanded: aboutPage != null || isCareersRoute(context),
                           children: [
                             for (final page in AboutPage.values)
                               _DrawerSubItem(
@@ -820,13 +849,19 @@ class MobileNavDrawer extends StatelessWidget {
                                 active: page == aboutPage,
                                 onTap: () => navigate(() => openAboutPage(context, page)),
                               ),
+                            _DrawerSubItem(
+                              icon: Icons.work_outline_rounded,
+                              label: 'Careers',
+                              active: isCareersRoute(context),
+                              onTap: () => navigate(() => openCareersPage(context)),
+                            ),
                           ],
                         )
                       else if (section == SiteSection.services)
                         _DrawerGroup(
                           label: 'Services',
                           active: isActive(section),
-                          initiallyExpanded: service != null,
+                          initiallyExpanded: service != null || sitePage == SitePage.industries,
                           children: [
                             for (final s in ServicesContent.services)
                               _DrawerSubItem(
@@ -841,15 +876,19 @@ class MobileNavDrawer extends StatelessWidget {
                               active: false,
                               onTap: () => navigate(() => goToSection(context, SiteSection.services)),
                             ),
+                            _DrawerSubItem(
+                              icon: Icons.domain_rounded,
+                              label: 'Industries we serve',
+                              active: sitePage == SitePage.industries,
+                              onTap: () => navigate(() => openSitePage(context, SitePage.industries)),
+                            ),
                           ],
                         )
                       else
                         _DrawerItem(
                           label: section.navLabel!,
                           active: isActive(section),
-                          onTap: () => navigate(
-                            () => section == SiteSection.careers ? openCareersPage(context) : goToSection(context, section),
-                          ),
+                          onTap: () => navigate(() => goToSection(context, section)),
                         ),
                     ],
                   ],

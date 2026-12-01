@@ -1,6 +1,7 @@
 import '../../models/about_page.dart';
 import '../../models/site_section.dart';
 import '../../repositories/content/service_pages_content.dart';
+import '../../repositories/content/work_content.dart';
 
 /// Route arguments understood by the Careers page.
 enum CareersPageArgs {
@@ -22,12 +23,14 @@ class AppRoutes {
   static const String businessSolutions = '/business-solutions';
   static const String technologyInnovation = '/technology-innovation';
 
-  /// Demonstration projects and the sectors we work with.
+  /// Client work, YODYNIX products and every demonstration project
+  /// (formerly `/our-work` and `/demo-projects`), with a case study for each
+  /// client project and a page for each demo at `/portfolio/<slug>`.
   static const String portfolio = '/portfolio';
-  static const String industries = '/industries';
 
-  /// Websites and software built for clients.
-  static const String ourWork = '/our-work';
+  /// The sectors we work with; `?sector=<id>` opens at one of them.
+  static const String industries = '/industries';
+  static String industry(String id) => '$industries?sector=$id';
 
   /// All services, and our expertise in AI and technology.
   static const String services = '/services';
@@ -42,7 +45,8 @@ class AppRoutes {
   static String service(String slug) => '$servicePrefix$slug';
   static String demo(String slug) => '$demoPrefix$slug';
 
-  /// A demonstration project's own page, e.g. `/portfolio/lumen-dental`.
+  /// A case study or demonstration project's own page, e.g.
+  /// `/portfolio/bhairav-group` or `/portfolio/lumen-dental`.
   static const String projectPrefix = '/portfolio/';
   static String project(String slug) => '$projectPrefix$slug';
 
@@ -74,16 +78,19 @@ class AppRoutes {
       // The former Internship pages now open Careers.
       '/internship' || '/internship-careers' || '/internships' || '/jobs' => careers,
       _ when normalised.startsWith('/internship/') => careers,
-      '/projects' || '/work' => portfolio,
-      '/clients' || '/our-clients' => ourWork,
+      // Our Work and Demo Projects are now the Portfolio.
+      '/projects' || '/work' || '/our-work' || '/clients' || '/our-clients' => portfolio,
+      '/demo-projects' || '/demos' || '/concepts' => portfolio,
       // Flutter is now part of Mobile Application Development.
       '/services/flutter-development' => service('mobile-app-development'),
-      // Project pages; unknown project links open the portfolio.
-      _ when normalised.startsWith(projectPrefix) =>
-        ServicePagesContent.projectBySlug(normalised.substring(projectPrefix.length)) == null ? portfolio : normalised,
+      // Case studies and project pages; unknown project links open the portfolio.
+      _ when normalised.startsWith(projectPrefix) => _isProject(normalised.substring(projectPrefix.length)) ? normalised : portfolio,
       _ => normalised,
     };
   }
+
+  static bool _isProject(String slug) =>
+      WorkContent.caseStudyBySlug(slug) != null || ServicePagesContent.projectBySlug(slug) != null;
 
   /// Drops any query or fragment and a trailing slash, so
   /// `/business-solutions/?ref=x` resolves like `/business-solutions`.

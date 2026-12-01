@@ -9,8 +9,8 @@ import '../../features/home/home_page.dart';
 import '../../features/home/legal_page.dart';
 import '../../features/home/not_found_page.dart';
 import '../../features/industries/industries_page.dart';
-import '../../features/our_work/our_work_page.dart';
 import '../../features/pillars/pillar_detail_page.dart';
+import '../../features/portfolio/case_study_page.dart';
 import '../../features/portfolio/portfolio_page.dart';
 import '../../features/portfolio/project_detail_page.dart';
 import '../../features/services/service_detail_page.dart';
@@ -19,6 +19,7 @@ import '../../models/about_page.dart';
 import '../../models/site_section.dart';
 import '../../repositories/content/pillar_pages_content.dart';
 import '../../repositories/content/service_pages_content.dart';
+import '../../repositories/content/work_content.dart';
 import '../theme/app_tokens.dart';
 import 'app_routes.dart';
 
@@ -28,9 +29,9 @@ class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final requested = Uri.parse(settings.name ?? AppRoutes.home);
     final name = AppRoutes.resolve(settings.name ?? AppRoutes.home);
-    final project = name.startsWith(AppRoutes.projectPrefix)
-        ? ServicePagesContent.projectBySlug(name.substring(AppRoutes.projectPrefix.length))
-        : null;
+    final slug = name.startsWith(AppRoutes.projectPrefix) ? name.substring(AppRoutes.projectPrefix.length) : null;
+    final caseStudy = slug == null ? null : WorkContent.caseStudyBySlug(slug);
+    final project = slug == null ? null : ServicePagesContent.projectBySlug(slug);
     final aboutPage = AboutPage.byRoute(name);
     final pillarPage = PillarPagesContent.byRoute(name);
     final service = name.startsWith(AppRoutes.servicePrefix)
@@ -46,6 +47,8 @@ class AppRouter {
       page = ServiceDetailPage(service: service);
     } else if (demo != null) {
       page = DemoPage(demo: demo);
+    } else if (caseStudy != null) {
+      page = CaseStudyPage(project: caseStudy);
     } else if (project != null) {
       page = ProjectDetailPage(project: project);
     } else if (name == AppRoutes.careers) {
@@ -57,9 +60,7 @@ class AppRouter {
     } else if (name == AppRoutes.portfolio) {
       page = const PortfolioPage();
     } else if (name == AppRoutes.industries) {
-      page = const IndustriesPage();
-    } else if (name == AppRoutes.ourWork) {
-      page = const OurWorkPage();
+      page = IndustriesPage(initialSector: requested.queryParameters['sector']);
     } else if (name == AppRoutes.privacy) {
       page = const LegalPage(title: 'Privacy Policy');
     } else if (name == AppRoutes.terms) {
@@ -94,7 +95,9 @@ class AppRouter {
     }
     if (DemoCatalog.byRoute(name) case final demo?) return '${demo.project.name} Demo';
     if (name.startsWith(AppRoutes.projectPrefix)) {
-      if (ServicePagesContent.projectBySlug(name.substring(AppRoutes.projectPrefix.length)) case final project?) return project.name;
+      final slug = name.substring(AppRoutes.projectPrefix.length);
+      if (WorkContent.caseStudyBySlug(slug) case final work?) return work.name;
+      if (ServicePagesContent.projectBySlug(slug) case final project?) return project.name;
     }
     return switch (name) {
       AppRoutes.home => 'Home',
@@ -103,7 +106,6 @@ class AppRouter {
       AppRoutes.expertise => 'Expertise',
       AppRoutes.portfolio => 'Portfolio',
       AppRoutes.industries => 'Industries',
-      AppRoutes.ourWork => 'Our Work',
       AppRoutes.privacy => 'Privacy Policy',
       AppRoutes.terms => 'Terms & Conditions',
       _ => AppRoutes.sectionFor(name) != null ? 'Home' : null,
@@ -143,7 +145,8 @@ class AppRouter {
       onSectionLink(section);
       return [home];
     }
-    // A project opened directly sits above the Portfolio, so Back leads there.
+    // A case study or demonstration project opened directly sits above the
+    // Portfolio, so Back leads there.
     final parent = AppRoutes.resolve(initialRoute).startsWith(AppRoutes.projectPrefix) ? AppRoutes.portfolio : null;
     return [
       home,

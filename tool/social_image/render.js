@@ -1,7 +1,7 @@
 // Renders the 1200 x 630 social sharing image (Open Graph / Twitter card)
-// from card.html, which uses the existing charcoal + champagne-gold logo and
+// from card.html, which uses the original blue and orange YODYNIX logo and
 // the bundled Sora / Inter fonts. Brand palette only: pearl white, warm
-// beige, platinum silver, champagne gold and charcoal; never blue.
+// beige, platinum silver, champagne gold and charcoal around the unaltered mark.
 //
 //   node render.js [output.png]     (default: ../../web/og-image.png)
 //   (needs ../render_scenes/node_modules)

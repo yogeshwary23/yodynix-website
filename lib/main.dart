@@ -16,16 +16,21 @@ Future<void> main() async {
   // Wait for every bundled weight before the first frame. Otherwise text is
   // laid out in the fallback font and re-wraps when Sora/Inter arrive, which
   // overflows cards whose height was already fixed by an equal-height row.
+  // web/index.html preloads the fonts and the asset manifest while the
+  // engine downloads, so this normally costs only a few milliseconds; on a
+  // very slow connection the page starts anyway after [_fontWait].
+  final fonts = GoogleFonts.pendingFonts([
+    for (final weight in const [FontWeight.w600, FontWeight.w700, FontWeight.w800]) GoogleFonts.sora(fontWeight: weight),
+    for (final weight in const [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700])
+      GoogleFonts.inter(fontWeight: weight),
+  ]);
   await Future.wait([
     AssetRegistry.instance.init(),
-    GoogleFonts.pendingFonts([flutter analyze lib/features/our_work lib/repositories/content/our_work_content.dart
-      git add -A
-      git commit -m "Our Work: add Women's Care ERP and IVF CARE"
-      git push
-      for (final weight in const [FontWeight.w600, FontWeight.w700, FontWeight.w800]) GoogleFonts.sora(fontWeight: weight),
-      for (final weight in const [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700])
-        GoogleFonts.inter(fontWeight: weight),
-    ]),
+    fonts.timeout(_fontWait, onTimeout: () => const []),
   ]);
   runApp(const YodynixApp());
 }
+
+/// The longest the first frame waits for the brand fonts. Text shown before
+/// they arrive is re-laid out in Sora/Inter as soon as they load.
+const Duration _fontWait = Duration(seconds: 3);

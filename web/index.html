@@ -16,6 +16,25 @@
   <meta name="theme-color" content="#F8F6F1">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://www.yodynix.it.com/">
+
+  <!-- Startup: fetch what the first frame needs alongside the engine, instead
+       of one after another. CanvasKit comes from gstatic; main() reads the
+       asset manifest and waits for the brand fonts (lib/main.dart) before the
+       first frame, so they are requested here, in parallel with the engine. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/AssetManifest.bin.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-SemiBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-Bold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-ExtraBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Regular.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Medium.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-SemiBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Bold.ttf" as="fetch" crossorigin>
+  <!-- The hero's still render, shown on every device until (or instead of)
+       the live 3D scene: lib/shared/three/mobile_3d_fallback.dart. -->
+  <link rel="preload" href="assets/assets/images/renders/hero.webp" as="fetch" crossorigin>
   <script>
     // Old hash links (/#/careers) open the same page at its clean URL.
     (function () {
@@ -144,6 +163,19 @@
       var og = document.querySelector('meta[property="og:url"]');
       if (og) og.setAttribute('content', url);
     })();
+    // Called by the app (lib/core/seo/page_meta_web.dart) as each page opens,
+    // so every page carries its own description and social title.
+    window.yodynixSetMeta = function (title, description) {
+      function set(selector, value) {
+        var el = document.querySelector(selector);
+        if (el && value) el.setAttribute('content', value);
+      }
+      set('meta[name="description"]', description);
+      set('meta[property="og:title"]', title);
+      set('meta[property="og:description"]', description);
+      set('meta[name="twitter:title"]', title);
+      set('meta[name="twitter:description"]', description);
+    };
   </script>
 </head>
 <body>

@@ -106,7 +106,7 @@ class ProjectDetailPage extends StatelessWidget {
                       onPressed: () => goToSection(context, SiteSection.contact, enquiryService: service.title, showForm: true),
                     ),
                     SecondaryButton(
-                      label: 'Back to Portfolio',
+                      label: 'View Portfolio',
                       icon: Icons.grid_view_rounded,
                       onPressed: () => openRoute(context, AppRoutes.portfolio),
                     ),

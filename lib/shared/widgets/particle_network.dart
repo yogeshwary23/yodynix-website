@@ -77,9 +77,22 @@ class _RenderParticleLayer extends RenderBox {
 
   Rect? get _screenRect => hasSize ? localToGlobal(Offset.zero) & size : null;
 
+  /// Whether this layer still hangs from the root view. While a subtree is
+  /// being detached, a layer inside it can still report [attached] after an
+  /// ancestor has gone, and measuring it then throws.
+  bool get _inRenderTree {
+    RenderObject? node = this;
+    while (node != null) {
+      if (!node.attached) return false;
+      if (node is RenderView) return true;
+      node = node.parent;
+    }
+    return false;
+  }
+
   /// Called by the field after each step.
   void _onFieldChanged() {
-    if (!attached || !hasSize) return;
+    if (!hasSize || !_inRenderTree) return;
     final rect = _screenRect!;
     if (_drew || rect.overlaps(Offset.zero & ParticleField.instance._viewport)) markNeedsPaint();
   }

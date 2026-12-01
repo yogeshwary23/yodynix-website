@@ -175,7 +175,7 @@ class _ProjectCardState extends State<ProjectCard> {
     final study = p.study;
     return Semantics(
       button: true,
-      label: 'Open ${p.name}, a ${p.hasDemo ? 'working demo' : 'concept'}: ${p.category.toLowerCase()}',
+      label: 'Open ${p.name}, a ${p.hasDemo ? 'working demo' : 'concept demo'}: ${p.category.toLowerCase()}',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -296,7 +296,7 @@ class ProjectStatusBadge extends StatelessWidget {
           Icon(demo ? Icons.play_circle_outline_rounded : Icons.draw_outlined, size: compact ? 12 : 14, color: demo ? AppColors.onPrimary : AppColors.slate),
           const SizedBox(width: 5),
           Text(
-            demo ? 'Working Demo' : 'Concept',
+            demo ? 'Working Demo' : 'Concept Demo',
             style: AppTypography.body(
               fontSize: compact ? 11 : 12,
               fontWeight: FontWeight.w700,

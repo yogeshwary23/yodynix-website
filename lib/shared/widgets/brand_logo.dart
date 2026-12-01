@@ -7,9 +7,9 @@ import '../../core/theme/app_typography.dart';
 import '../../core/theme/surface_tone.dart';
 
 /// The official Yodynix logo (square, with its transparent background),
-/// optionally followed by the brand name in text. The mark's geometry is
-/// never altered; only its colourway follows the surface: charcoal and gold
-/// on light surfaces, platinum and gold on charcoal bands.
+/// optionally followed by the brand name in text. The mark is shown exactly
+/// as supplied, in its original blue and orange, on light and dark surfaces
+/// alike: never recoloured, filtered or stretched.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -26,7 +26,7 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = context.tone;
     final logo = Image.asset(
-      tone.isDark ? AssetPaths.logoOnDark : AssetPaths.logo,
+      AssetPaths.logo,
       height: height,
       width: height,
       fit: BoxFit.contain,

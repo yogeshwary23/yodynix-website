@@ -217,6 +217,88 @@ class ServicesContent {
     ),
   ];
 
+  static const highlightsHeading = 'Eight Ways We Help Businesses Grow.';
+  static const highlightsLead =
+      'From your first website to the software that runs your operations, every service is '
+      'planned around your goals and delivered by one accountable team.';
+
+  /// The eight headline services, in menu order. Each opens the detail page
+  /// of the offering it is built on; Branding & Digital Presence and
+  /// Business Automation keep their own pages and are linked as specialist
+  /// services.
+  static const highlights = [
+    ServiceHighlight(
+      title: 'Website Development',
+      summary: 'Fast, responsive websites that present your business with clarity and turn visitors into enquiries.',
+      benefits: ['Mobile-first and search-friendly', 'Built to convert visitors into leads', 'Easy to update and maintain'],
+      icon: Icons.language_rounded,
+      serviceId: 'website_development',
+      ctaLabel: 'Explore Websites',
+    ),
+    ServiceHighlight(
+      title: 'Mobile App Development',
+      summary: 'Android and iOS apps that keep your customers and teams connected on the go.',
+      benefits: ['Android and iOS from one codebase', 'Smooth, native-feeling experience', 'Secure connections to your systems'],
+      icon: Icons.phone_iphone_rounded,
+      serviceId: 'mobile_app_development',
+      ctaLabel: 'Explore Mobile Apps',
+    ),
+    ServiceHighlight(
+      title: 'Custom Software Development',
+      summary: 'CRMs, dashboards and portals shaped around the way your organisation really works.',
+      benefits: ['Built around your own workflow', 'Less manual work and fewer errors', 'Grows as your team grows'],
+      icon: Icons.developer_board_rounded,
+      serviceId: 'custom_software_development',
+      ctaLabel: 'Explore Custom Software',
+    ),
+    ServiceHighlight(
+      title: 'ERP & Business Management Solutions',
+      summary: 'One system for sales, stock, staff, billing and reports, built for how your business runs.',
+      benefits: ['Operations in one place', 'Role-based access for every team', 'Clear reports for owners'],
+      icon: Icons.hub_outlined,
+      serviceId: 'custom_software_development',
+      visualId: 'business_automation',
+      ctaLabel: 'Explore ERP Solutions',
+    ),
+    ServiceHighlight(
+      title: 'E-commerce Development',
+      summary: 'Online stores with smooth product discovery, secure checkout and simple order management.',
+      benefits: ['Secure checkout and payments', 'Simple product and order management', 'Designed to turn browsers into buyers'],
+      icon: Icons.shopping_bag_outlined,
+      serviceId: 'ecommerce_development',
+      ctaLabel: 'Explore E-commerce',
+    ),
+    ServiceHighlight(
+      title: 'AI Solutions & Automation',
+      summary: 'Chatbots, smart features and automated workflows that take repetitive work off your team.',
+      benefits: ['Assistants that answer from your information', 'Automated follow-ups and reports', 'A person is always one step away'],
+      icon: Icons.smart_toy_outlined,
+      serviceId: 'ai_solutions_chatbots',
+      ctaLabel: 'Explore AI & Automation',
+    ),
+    ServiceHighlight(
+      title: 'Digital Marketing',
+      summary: 'Campaigns, SEO and performance reporting that help the right customers find you.',
+      benefits: ['Google, Instagram and Facebook campaigns', 'SEO for lasting visibility', 'Regular performance reviews'],
+      icon: Icons.campaign_outlined,
+      serviceId: 'digital_marketing',
+      ctaLabel: 'Explore Marketing',
+    ),
+    ServiceHighlight(
+      title: 'UI/UX Design',
+      summary: 'Research-led interface design that makes digital products intuitive and enjoyable to use.',
+      benefits: ['Research-led user journeys', 'Interactive prototypes before code', 'Design systems for consistency'],
+      icon: Icons.draw_outlined,
+      serviceId: 'ui_ux_design',
+      ctaLabel: 'Explore UI/UX Design',
+    ),
+  ];
+
+  /// Offerings with their own pages that sit outside the eight highlights.
+  static const specialistIds = ['business_automation', 'branding_digital_presence'];
+
+  static ServiceOffering byId(String id) => services.firstWhere((s) => s.id == id);
+
   /// Options for the enquiry form's "Service Required" field.
   static List<String> get enquiryOptions => [
     ...services.map((s) => s.title),

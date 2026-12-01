@@ -41,14 +41,51 @@ class HomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final MapEntry(key: section, value: child) in _sections.entries)
-                  KeyedSubtree(key: nav.keyFor(section), child: child),
-                const SiteFooter(),
+                KeyedSubtree(key: nav.keyFor(SiteSection.home), child: _sections[SiteSection.home]!),
+                _AfterFirstFrame(
+                  children: [
+                    for (final MapEntry(key: section, value: child) in _sections.entries)
+                      if (section != SiteSection.home) KeyedSubtree(key: nav.keyFor(section), child: child),
+                    const SiteFooter(),
+                  ],
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The sections below the hero, built one frame after it. The first frame
+/// then lays out only the navigation and the hero, so it reaches the screen
+/// sooner and the hero's image is requested before the photos further down.
+/// Section links (e.g. `/contact`) still land: the homepage navigator retries
+/// for several frames until the section exists.
+class _AfterFirstFrame extends StatefulWidget {
+  const _AfterFirstFrame({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_AfterFirstFrame> createState() => _AfterFirstFrameState();
+}
+
+class _AfterFirstFrameState extends State<_AfterFirstFrame> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children);
   }
 }

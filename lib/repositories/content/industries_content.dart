@@ -8,33 +8,47 @@ class IndustryProfile {
     required this.id,
     required this.name,
     required this.icon,
+    required this.intro,
     required this.summary,
     required this.solutions,
     required this.serviceIds,
+    required this.scene,
     required this.sceneLabel,
     required this.photoAlt,
+    this.workIds = const [],
   });
 
-  /// Also the `industries` scene variant, its still render name and the
-  /// photograph's file name in `assets/images/industries/`.
+  /// The photograph's file name in `assets/images/industries/`, and the
+  /// sector's link on the Industries page (`/industries?sector=<id>`).
   final String id;
   final String name;
   final IconData icon;
+
+  /// One line for menus and preview cards.
+  final String intro;
   final String summary;
   final List<String> solutions;
 
   /// Services most relevant to the sector, by `ServiceOffering.id`.
   final List<String> serviceIds;
 
+  /// The `industries` 3D scene variant (and its still render) set into the
+  /// photograph. Sectors with related subjects share an arrangement.
+  final String scene;
+
   /// Describes the 3D arrangement for screen readers.
   final String sceneLabel;
   final String photoAlt;
 
+  /// Portfolio projects in this sector, by `WorkProject.id`.
+  final List<String> workIds;
+
   String get photo => AssetPaths.industry(id);
 }
 
-/// Copy for the Industries page. The solution lists describe the kinds of
-/// systems YODYNIX builds for each sector, not delivered client work.
+/// Copy for the Industries page and the Industries We Serve previews. The
+/// solution lists describe the kinds of systems YODYNIX builds for each
+/// sector; delivered work is linked only through [IndustryProfile.workIds].
 class IndustriesContent {
   IndustriesContent._();
 
@@ -51,101 +65,148 @@ class IndustriesContent {
       'Eight small gold, platinum and glass emblems, one for each industry, orbiting a '
       'liquid-gold hub and linked to it by fine gold lines carrying points of light.';
 
+  static IndustryProfile? byId(String? id) {
+    for (final i in industries) {
+      if (i.id == id) return i;
+    }
+    return null;
+  }
+
   static const List<IndustryProfile> industries = [
     IndustryProfile(
-      id: 'finance',
-      name: 'Financial Services',
-      icon: Icons.account_balance_outlined,
+      id: 'construction',
+      name: 'Construction & Infrastructure',
+      icon: Icons.foundation_outlined,
+      intro: 'Corporate websites, project showcases and site coordination tools for builders.',
       summary:
-          'Build secure, efficient and user-friendly digital experiences for financial '
-          'institutions and financial service businesses.',
+          'Construction and infrastructure companies win work on reputation. We build websites '
+          'that present projects and capabilities with confidence, and practical tools that keep '
+          'enquiries, sites and teams coordinated.',
       solutions: [
-        'Customer portals and dashboards',
-        'Financial management software',
-        'Secure enquiry and onboarding workflows',
-        'Business process automation',
-        'Data visualization and reporting',
+        'Corporate and project showcase websites',
+        'Lead and enquiry management',
+        'Site progress and project dashboards',
+        'Material and vendor tracking',
+        'Client update portals',
       ],
-      serviceIds: ['custom_software_development', 'website_development', 'business_automation'],
-      sceneLabel: 'Stacks of gold coins beside rising glass bars and a floating chrome ring.',
-      photoAlt: 'A modern financial building lobby with marble floors and a reception desk.',
+      serviceIds: ['website_development', 'custom_software_development', 'ui_ux_design'],
+      scene: 'realestate',
+      sceneLabel: 'Glass and chrome towers on a porcelain site plan, one capped in gold.',
+      photoAlt: 'The steel frame of a new building rising beside tower cranes.',
+      workIds: ['bhairav_group'],
     ),
     IndustryProfile(
       id: 'oilgas',
-      name: 'Oil & Gas',
-      icon: Icons.oil_barrel_outlined,
+      name: 'Oil, Gas & Petroleum',
+      icon: Icons.local_gas_station_outlined,
+      intro: 'Fuel station ERP, stock, shift and sales reporting for petroleum businesses.',
       summary:
-          'Support oil and gas businesses with digital tools that improve operational '
-          'visibility, workforce coordination and business efficiency.',
+          'Support oil, gas and petroleum businesses with digital tools that improve operational '
+          'visibility, workforce coordination and day-to-day control of sales and stock.',
       solutions: [
         'Fuel station management systems',
         'Inventory and stock management',
         'Employee and shift management',
+        'Credit customer accounts',
         'Sales and operational reporting',
-        'Business automation dashboards',
       ],
       serviceIds: ['custom_software_development', 'business_automation', 'mobile_app_development'],
+      scene: 'oilgas',
       sceneLabel: 'A chrome refinery column and gold-banded storage tanks beside a liquid-gold drop.',
       photoAlt: 'An oil refinery with storage tanks and pipework under a warm golden sky.',
+      workIds: ['wable_erp'],
     ),
     IndustryProfile(
-      id: 'logistics',
-      name: 'Retail & Logistics',
-      icon: Icons.local_shipping_outlined,
+      id: 'retail',
+      name: 'Jewellery & Retail',
+      icon: Icons.diamond_outlined,
+      intro: 'Online stores, catalogues and rental journeys for jewellers and retailers.',
       summary:
-          'Connect retail operations and logistics workflows with digital platforms designed to '
-          'improve inventory visibility, order management and operational coordination.',
+          'Jewellers and retailers sell on trust and presentation. We create online stores and '
+          'catalogues that show products beautifully, and back-office tools that keep stock, '
+          'orders and customers organised.',
       solutions: [
-        'Inventory management',
-        'Order management systems',
-        'Delivery and logistics tracking',
-        'Retail business dashboards',
-        'Customer management systems',
-      ],
-      serviceIds: ['custom_software_development', 'mobile_app_development', 'business_automation'],
-      sceneLabel: 'Stacked champagne-gold and glass crates beside a platinum delivery van on a porcelain route.',
-      photoAlt: 'A long distribution-centre aisle between tall shelves stacked with cartons.',
-    ),
-    IndustryProfile(
-      id: 'ecommerce',
-      name: 'E-commerce',
-      icon: Icons.shopping_bag_outlined,
-      summary:
-          'Create modern online shopping experiences that help businesses showcase products, '
-          'manage orders and connect with customers.',
-      solutions: [
-        'E-commerce website development',
-        'Online product catalogues',
-        'Shopping cart and checkout experiences',
-        'Payment gateway integration',
-        'Order and inventory management',
+        'E-commerce stores and product catalogues',
+        'Buy, rent and booking journeys',
+        'Inventory and order management',
+        'Customer and wishlist management',
+        'Marketing campaigns and promotions',
       ],
       serviceIds: ['ecommerce_development', 'website_development', 'digital_marketing'],
+      scene: 'ecommerce',
       sceneLabel: 'A champagne-gold shopping bag with platinum handles beside a glass gift box tied in gold.',
-      photoAlt: 'A seller packing an online order into a cardboard box beside a laptop.',
+      photoAlt: 'A rose-gold bracelet set with small stones on a soft pink background.',
+      workIds: ['gopika'],
     ),
     IndustryProfile(
       id: 'healthcare',
-      name: 'Healthcare & Clinics',
+      name: 'Healthcare & Pharmaceuticals',
       icon: Icons.local_hospital_outlined,
+      intro: 'Clinic websites, hospital ERP and patient workflows for care providers.',
       summary:
-          'Help healthcare providers simplify patient interactions and everyday administration '
-          'through practical digital solutions.',
+          'Help hospitals, clinics and pharmaceutical businesses simplify patient interactions '
+          'and everyday administration through practical, secure digital systems.',
       solutions: [
-        'Clinic websites',
-        'Appointment booking systems',
+        'Clinic and hospital websites',
+        'Hospital and clinic ERP',
+        'Appointment and OPD token systems',
         'Patient enquiry management',
-        'Healthcare dashboards',
-        'Administrative automation',
+        'Pharmacy and stock tracking',
       ],
-      serviceIds: ['website_development', 'mobile_app_development', 'business_automation'],
+      serviceIds: ['website_development', 'custom_software_development', 'business_automation'],
+      scene: 'healthcare',
       sceneLabel: 'A glass capsule filled with liquid gold beside a polished platinum cross.',
       photoAlt: 'A doctor working at a computer in a bright, modern clinic office.',
+      workIds: ['ekdant', 'clinicdesk_hms', 'womens_care', 'ivf_care'],
+    ),
+    IndustryProfile(
+      id: 'manufacturing',
+      name: 'Manufacturing & Industrial',
+      icon: Icons.precision_manufacturing_outlined,
+      intro: 'Production, inventory and dispatch systems for factories and workshops.',
+      summary:
+          'Manufacturers run on accurate numbers. We build systems that track production, '
+          'inventory and dispatch, so owners and supervisors see what is happening on the floor '
+          'without chasing spreadsheets.',
+      solutions: [
+        'Production and job tracking',
+        'Inventory and raw material management',
+        'Order and dispatch management',
+        'Quality and maintenance logs',
+        'Management dashboards and reports',
+      ],
+      serviceIds: ['custom_software_development', 'business_automation', 'mobile_app_development'],
+      scene: 'logistics',
+      sceneLabel: 'Stacked champagne-gold and glass crates beside a platinum delivery van on a porcelain route.',
+      photoAlt: 'A worker cutting metal with a grinder, sending a shower of orange sparks.',
+    ),
+    IndustryProfile(
+      id: 'professional',
+      name: 'Professional Services',
+      icon: Icons.business_center_outlined,
+      intro: 'Credible websites, client portals and workflow tools for consultancies.',
+      summary:
+          'Consultancies, advisors and firms are judged on expertise. We build credible websites '
+          'that explain your services clearly, and tools that make client onboarding, enquiries '
+          'and follow-ups effortless.',
+      solutions: [
+        'Professional service websites',
+        'Client onboarding and enquiry workflows',
+        'Client portals and document sharing',
+        'CRM and follow-up automation',
+        'Reporting dashboards',
+      ],
+      serviceIds: ['website_development', 'custom_software_development', 'business_automation'],
+      scene: 'finance',
+      sceneLabel: 'Stacks of gold coins beside rising glass bars and a floating chrome ring.',
+      photoAlt: 'A modern office building lobby with marble floors and a reception desk.',
+      workIds: ['v_sea'],
     ),
     IndustryProfile(
       id: 'education',
       name: 'Education & Training',
       icon: Icons.school_outlined,
+      intro: 'Learning platforms, registrations and student systems for institutes.',
       summary:
           'Make learning and training more accessible through engaging digital platforms and '
           'structured management systems.',
@@ -157,44 +218,29 @@ class IndustriesContent {
         'Training and course portals',
       ],
       serviceIds: ['website_development', 'custom_software_development', 'mobile_app_development'],
+      scene: 'education',
       sceneLabel: 'A stack of porcelain, gold and charcoal books beneath a graduation cap with a gold tassel.',
       photoAlt: 'A training session in a modern classroom, with learners facing a presentation screen.',
     ),
     IndustryProfile(
       id: 'realestate',
-      name: 'Real Estate & Construction',
+      name: 'Real Estate & Property',
       icon: Icons.apartment_outlined,
+      intro: 'Property listings, project microsites and lead management for developers.',
       summary:
-          'Give real estate and construction businesses better digital tools to present '
-          'projects, manage enquiries and coordinate operations.',
+          'Give developers, agents and property managers better digital tools to present '
+          'properties, capture serious enquiries and follow every lead through to a site visit.',
       solutions: [
-        'Real estate websites',
+        'Real estate and project websites',
         'Property listing platforms',
-        'Project showcase websites',
-        'Lead management systems',
-        'Construction project dashboards',
+        'Lead and site-visit management',
+        'Virtual tours and brochures',
+        'Tenant and property management',
       ],
-      serviceIds: ['website_development', 'custom_software_development', 'ui_ux_design'],
+      serviceIds: ['website_development', 'digital_marketing', 'custom_software_development'],
+      scene: 'realestate',
       sceneLabel: 'Glass and chrome towers on a porcelain site plan, one capped in gold.',
-      photoAlt: 'The steel frame of a new building rising beside tower cranes.',
-    ),
-    IndustryProfile(
-      id: 'hospitality',
-      name: 'Hospitality & Food',
-      icon: Icons.restaurant_outlined,
-      summary:
-          'Help hospitality and food businesses improve customer experiences with modern '
-          'websites, digital ordering and business management solutions.',
-      solutions: [
-        'Restaurant websites',
-        'Online ordering systems',
-        'Table reservation experiences',
-        'Menu management',
-        'Customer enquiry automation',
-      ],
-      serviceIds: ['website_development', 'ecommerce_development', 'business_automation'],
-      sceneLabel: 'A polished platinum cloche with a gold knob on a gold plate.',
-      photoAlt: 'An elegant restaurant dining room with set tables and warm wooden shelving.',
+      photoAlt: 'A modern two-storey home with large lit windows and a lawn at dusk.',
     ),
   ];
 }

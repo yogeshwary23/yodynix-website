@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,7 +25,30 @@ import '../tool/sitemap/sitemap_routes.dart';
   return (data.getUint32(16), data.getUint32(20));
 }
 
+/// Shares of a PNG's opaque, coloured pixels that are the logo's vivid blue
+/// (hue 190–250°) and vivid orange (hue 0–50°). Grey, charcoal and the muted
+/// champagne gold of the retired recoloured variants count as neither.
+Future<(double, double)> brandColourShares(Uint8List png) async {
+  final codec = await ui.instantiateImageCodec(png);
+  final image = (await codec.getNextFrame()).image;
+  final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+  var blue = 0, orange = 0, opaque = 0;
+  for (var i = 0; i < rgba.lengthInBytes; i += 4) {
+    if (rgba.getUint8(i + 3) < 200) continue;
+    final colour = HSVColor.fromColor(Color.fromARGB(255, rgba.getUint8(i), rgba.getUint8(i + 1), rgba.getUint8(i + 2)));
+    // Near-white edges and highlights are not part of either colour.
+    if (colour.value > 0.92 && colour.saturation < 0.15) continue;
+    opaque++;
+    if (colour.saturation < 0.6 || colour.value < 0.25) continue;
+    if (colour.hue >= 190 && colour.hue <= 250) blue++;
+    if (colour.hue <= 50) orange++;
+  }
+  image.dispose();
+  return (blue / opaque, orange / opaque);
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final indexHtml = File('web/index.html').readAsStringSync();
 
   String? meta(String attr, String name) =>
@@ -110,12 +134,27 @@ void main() {
       ]);
     });
 
-    test('the logo is the charcoal and gold brand mark, at a stable URL Google accepts', () {
+    test('the logo is the original blue and orange YODYNIX mark, at a stable URL Google accepts', () async {
       final logo = org['logo'] as Map<String, dynamic>;
       expect(logo['url'], '$siteOrigin/logo.png');
+      // The site shows the original mark, never a recoloured variant.
+      expect(AssetPaths.logo, 'assets/images/brand/yodynix_logo.png');
       final bytes = File('web/logo.png').readAsBytesSync();
-      expect(bytes, File(AssetPaths.logo).readAsBytesSync(), reason: 'same file as the logo the site shows');
+      final shown = File(AssetPaths.logo).readAsBytesSync();
+      for (final variant in ['yodynix_logo_charcoal.png', 'yodynix_logo_gold.png']) {
+        final file = File('assets/images/brand/$variant');
+        if (file.existsSync()) expect(shown, isNot(file.readAsBytesSync()), reason: variant);
+      }
+      // web/logo.png is the same mark at full resolution: same proportions,
+      // and both in the brand's blue and orange.
       final (w, h) = pngSize(bytes);
+      final (sw, sh) = pngSize(shown);
+      expect(w / h, closeTo(sw / sh, 0.01));
+      for (final (name, png) in [('web/logo.png', bytes), (AssetPaths.logo, shown)]) {
+        final (blue, orange) = await brandColourShares(png);
+        expect(blue, greaterThan(0.2), reason: '$name: blue share');
+        expect(orange, greaterThan(0.2), reason: '$name: orange share');
+      }
       expect((logo['width'], logo['height']), (w, h));
       // Google: at least 112 x 112 px, in a supported format.
       expect(w >= 112 && h >= 112, isTrue);

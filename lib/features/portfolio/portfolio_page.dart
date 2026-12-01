@@ -1,38 +1,35 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/asset_paths.dart';
+import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/responsive.dart';
-import '../../models/content_models.dart';
 import '../../models/service_page.dart';
 import '../../models/site_section.dart';
 import '../../repositories/content/portfolio_content.dart';
 import '../../repositories/content/service_pages_content.dart';
 import '../../repositories/content/services_content.dart';
-import '../../services/asset_registry.dart';
+import '../../repositories/content/work_content.dart';
 import '../../shared/layouts/navigation_actions.dart';
 import '../../shared/layouts/subpage_scaffold.dart';
-import '../../shared/three/interactive_3d_object.dart';
-import '../../shared/three/scene3d.dart';
 import '../../shared/widgets/buttons.dart';
-import '../../shared/widgets/premium.dart';
 import '../../shared/widgets/reveal.dart';
 import '../../shared/widgets/section_widgets.dart';
-import '../../shared/widgets/smart_image.dart';
 import 'portfolio_widgets.dart';
+import 'work_widgets.dart';
 
-/// A sample project with the service it belongs to.
-typedef _Entry = ({SampleProject project, ServiceOffering service});
+/// A demonstration project with the id of the service it belongs to.
+typedef _DemoEntry = ({SampleProject project, String serviceId});
 
-/// Which projects the gallery shows by status.
-enum _Status { all, demo, concept }
+/// Working demos, concepts or both, within the demo library.
+enum _DemoKind { all, working, concept }
 
-/// `/portfolio`: every demonstration project from the service pages, each on
-/// its own 3D device, filtered by area and status. Each card opens the
-/// project's page (`/portfolio/<slug>`). Nothing here is presented as client
-/// work.
+/// `/portfolio` (formerly Our Work and Demo Projects): every project on one
+/// page. Client websites and software and YODYNIX products come first, each
+/// card marked Completed, In Progress or Demo; the demo and concept library
+/// from the service pages follows, every card marked as a demo. A status
+/// filter at the top narrows both.
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
 
@@ -41,116 +38,117 @@ class PortfolioPage extends StatefulWidget {
 }
 
 class _PortfolioPageState extends State<PortfolioPage> {
-  static final List<_Entry> _entries = [
+  /// Library projects already shown as a product card above (ClinicDesk
+  /// HMS) are left out, so no project is listed twice.
+  static final List<_DemoEntry> _demos = [
     for (final service in ServicesContent.services)
-      for (final project in ServicePagesContent.of(service).projects) (project: project, service: service),
+      for (final project in ServicePagesContent.of(service).projects)
+        if (!WorkContent.projects.any((w) => w.route != null && w.route == project.demoRoute))
+          (project: project, serviceId: service.id),
   ];
 
-  int _filter = 0; // index into PortfolioContent.filters
-  _Status _status = _Status.all;
+  /// Null shows every project.
+  ProjectStatus? _status;
 
-  List<_Entry> get _visible {
-    final services = PortfolioContent.filters[_filter].$2;
+  /// Index into [PortfolioContent.filters].
+  int _area = 0;
+  _DemoKind _kind = _DemoKind.all;
+
+  List<WorkProject> get _work => [
+    for (final p in WorkContent.projects)
+      if (_status == null || p.status == _status) p,
+  ];
+
+  List<_DemoEntry> get _visibleDemos {
+    final services = PortfolioContent.filters[_area].$2;
     return [
-      for (final e in _entries)
-        if ((services.isEmpty || services.contains(e.service.id)) &&
-            (_status == _Status.all || (_status == _Status.demo) == e.project.hasDemo))
+      for (final e in _demos)
+        if ((services.isEmpty || services.contains(e.serviceId)) &&
+            (_kind == _DemoKind.all || (_kind == _DemoKind.working) == e.project.hasDemo))
           e,
     ];
   }
 
+  /// Every library project is a demo, so it counts toward All and Demo.
+  int _count(ProjectStatus? s) =>
+      WorkContent.projects.where((p) => s == null || p.status == s).length +
+      (s == null || s == ProjectStatus.demo ? _demos.length : 0);
+
   @override
   Widget build(BuildContext context) {
-    final demos = _entries.where((e) => e.project.hasDemo).length;
-    final areas = {for (final e in _entries) e.service.id}.length;
-    final visible = _visible;
+    final work = _work;
+    final showDemos = _status == null || _status == ProjectStatus.demo;
     return SubpageScaffold(
       title: 'Portfolio',
+      description:
+          'YODYNIX portfolio: corporate websites, e-commerce, ERP and healthcare software built for '
+          'clients, plus working demos and concept projects for every service, each marked Completed, '
+          'In Progress or Demo.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Hero(
-            demos: demos,
-            concepts: _entries.length - demos,
-            areas: areas,
-            showcase: [
-              for (final id in const ['lumen_dental', 'fitslot', 'weave_and_co'])
-                _entries.firstWhere((e) => e.project.id == id).project,
-            ],
-          ),
           SectionShell(
-            background: AppColors.surface,
+            background: AppColors.pearlWhite,
+            topPadding: context.responsive(mobile: 36.0, desktop: 64.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionHeader(
-                  eyebrow: 'Explore the Collection',
-                  title: 'Every Demonstration Project',
-                  lead: 'Choose an area, then open any project to see its objective, challenge, proposed solution and key features.',
-                  centered: true,
-                ),
+                const SectionHeader(eyebrow: WorkContent.eyebrow, title: WorkContent.heading, lead: WorkContent.lead, centered: true),
                 const SizedBox(height: 32),
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final (i, (label, _)) in PortfolioContent.filters.indexed)
-                      _Pill(label: label, selected: _filter == i, onTap: () => setState(() => _filter = i)),
+                    for (final s in <ProjectStatus?>[null, ...ProjectStatus.values])
+                      _FilterPill(
+                        label: '${s?.label ?? 'All Projects'} (${_count(s)})',
+                        selected: _status == s,
+                        onTap: () => setState(() => _status = s),
+                      ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: _StatusToggle(value: _status, onChanged: (s) => setState(() => _status = s)),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  '${visible.length} ${visible.length == 1 ? 'project' : 'projects'}',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.muted),
                 ),
                 const SizedBox(height: 28),
                 AnimatedSwitcher(
                   duration: AppMotion.lift,
-                  child: visible.isEmpty
-                      ? Padding(
-                          key: const ValueKey('empty'),
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Text(
-                            'No projects match these filters yet.',
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body(fontSize: 15, color: AppColors.muted),
-                          ),
-                        )
-                      : ResponsiveGrid(
-                          key: ValueKey('$_filter-$_status'),
-                          minItemWidth: 440,
-                          maxColumns: 2,
-                          spacing: 28,
-                          children: [
-                            for (final (i, e) in visible.indexed)
-                              Reveal(
-                                delay: Duration(milliseconds: 90 * (i % 2)),
-                                child: ProjectCard(project: e.project),
-                              ),
-                          ],
-                        ),
+                  child: ResponsiveGrid(
+                    key: ValueKey(_status),
+                    minItemWidth: 320,
+                    maxColumns: 3,
+                    spacing: 24,
+                    // No per-card Reveal: a filter change swaps in a new grid
+                    // that must show at once, and the switcher fades it in.
+                    children: [for (final p in work) WorkCard(project: p)],
+                  ),
                 ),
               ],
             ),
           ),
+          if (showDemos) _demoLibrary(context),
           SectionShell(
             background: AppColors.pearlWhite,
             child: Column(
               children: [
                 const SectionHeader(
                   eyebrow: 'Start a Project',
-                  title: PortfolioContent.closingHeading,
-                  lead: PortfolioContent.closingBody,
+                  title: 'Want Your Business on This Page Next?',
+                  lead: 'Tell us what you want to build. We will reply with clear next steps, a realistic timeline and an honest estimate.',
                   centered: true,
                 ),
                 const SizedBox(height: 28),
-                PrimaryButton(label: 'Start Your Project', onPressed: () => goToSection(context, SiteSection.contact)),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    PrimaryButton(label: "Let's Talk", onPressed: () => goToSection(context, SiteSection.contact, showForm: true)),
+                    SecondaryButton(
+                      label: 'Industries We Serve',
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: () => openRoute(context, AppRoutes.industries),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -158,112 +156,63 @@ class _PortfolioPageState extends State<PortfolioPage> {
       ),
     );
   }
-}
 
-/// Headline, disclosure and counted figures beside a laptop, phone and
-/// tablet floating in studio light, each showing a real demo screenshot.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.demos, required this.concepts, required this.areas, required this.showcase});
-
-  final int demos;
-  final int concepts;
-  final int areas;
-
-  /// Laptop, phone and tablet, in that order.
-  final List<SampleProject> showcase;
-
-  @override
-  Widget build(BuildContext context) {
-    final desktop = context.isDesktop;
-    final copy = Column(
-      crossAxisAlignment: desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      children: [
-        const Reveal(child: RuleEyebrow(PortfolioContent.eyebrow)),
-        const SizedBox(height: 22),
-        Reveal(
-          delay: const Duration(milliseconds: 80),
-          child: GoldHighlightHeading(
-            heading: PortfolioContent.heading,
-            highlight: PortfolioContent.headingHighlight,
-            textAlign: desktop ? TextAlign.start : TextAlign.center,
-            style: AppTypography.display(fontSize: context.responsive(mobile: 34.0, tablet: 46.0, desktop: 58.0), height: 1.08),
-          ),
-        ),
-        const SizedBox(height: 22),
-        Reveal(
-          delay: const Duration(milliseconds: 160),
-          child: Text(
-            PortfolioContent.lead,
-            textAlign: desktop ? TextAlign.start : TextAlign.center,
-            style: AppTypography.body(fontSize: context.responsive(mobile: 16.0, desktop: 18.5), height: 1.75, color: AppColors.body),
-          ),
-        ),
-        const SizedBox(height: 26),
-        Reveal(delay: const Duration(milliseconds: 220), child: _Stats(demos: demos, concepts: concepts, areas: areas, centered: !desktop)),
-        const SizedBox(height: 26),
-        const Reveal(delay: Duration(milliseconds: 280), child: _Disclosure()),
-      ],
-    );
-    final specs = [for (final p in showcase) p.screenSpec ?? ''];
-    final visual = Reveal(
-      delay: const Duration(milliseconds: 120),
-      child: AspectRatio(
-        aspectRatio: 1.4,
-        child: Interactive3DObject(
-          scene: Scene3D.device,
-          variant: 'hero',
-          image: specs.join('|'),
-          background: null,
-          semanticLabel: 'Three YODYNIX working demos, ${showcase.map((p) => p.name).join(', ')}, shown on a laptop, a phone and a tablet.',
-          fallback: switch (AssetRegistry.instance.resolve(AssetPaths.render('device_hero'))) {
-            final still? => LazyAssetImage(
-              path: still,
-              semanticLabel: 'YODYNIX working demos shown on a laptop, a phone and a tablet.',
-              fit: BoxFit.contain,
-            ),
-            null => const SizedBox.shrink(),
-          },
-        ),
-      ),
-    );
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.pearlWhite, Color(0xFFF6F0E5), Color(0xFFEFE5D4)],
-        ),
-      ),
-      child: Stack(
+  /// The demo and concept projects from the service pages, filtered by area
+  /// and kind. Each card opens the project's page (`/portfolio/<slug>`).
+  Widget _demoLibrary(BuildContext context) {
+    final visible = _visibleDemos;
+    return SectionShell(
+      background: AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Key light falling across the devices.
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(0.55, -0.35),
-                    radius: 0.9,
-                    colors: [Color(0xCCFFFFFF), Color(0x00FFFFFF)],
-                  ),
-                ),
-              ),
-            ),
+          const SectionHeader(eyebrow: PortfolioContent.eyebrow, title: PortfolioContent.heading, lead: PortfolioContent.lead, centered: true),
+          const SizedBox(height: 24),
+          const Center(child: _Disclosure()),
+          const SizedBox(height: 28),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, (label, _)) in PortfolioContent.filters.indexed)
+                _FilterPill(label: label, selected: _area == i, onTap: () => setState(() => _area = i)),
+            ],
           ),
-          SectionShell(
-            background: Colors.transparent,
-            topPadding: context.responsive(mobile: 32.0, desktop: 64.0),
-            bottomPadding: context.responsive(mobile: 40.0, desktop: 72.0),
-            child: desktop
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(flex: 10, child: copy),
-                      const SizedBox(width: 40),
-                      Expanded(flex: 11, child: visual),
-                    ],
+          const SizedBox(height: 16),
+          Center(child: _KindToggle(value: _kind, onChanged: (k) => setState(() => _kind = k))),
+          const SizedBox(height: 14),
+          Text(
+            '${visible.length} ${visible.length == 1 ? 'project' : 'projects'}',
+            textAlign: TextAlign.center,
+            style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.muted),
+          ),
+          const SizedBox(height: 28),
+          AnimatedSwitcher(
+            duration: AppMotion.lift,
+            child: visible.isEmpty
+                ? Padding(
+                    key: const ValueKey('empty'),
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Text(
+                      'No projects match these filters yet.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body(fontSize: 15, color: AppColors.muted),
+                    ),
                   )
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [copy, const SizedBox(height: 28), visual]),
+                : ResponsiveGrid(
+                    key: ValueKey('$_area-$_kind'),
+                    minItemWidth: 440,
+                    maxColumns: 2,
+                    spacing: 28,
+                    children: [
+                      for (final (i, e) in visible.indexed)
+                        Reveal(
+                          delay: Duration(milliseconds: 90 * (i % 2)),
+                          child: ProjectCard(project: e.project),
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -271,21 +220,20 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// The statement every visitor must see: these are demonstrations, not
-/// client engagements.
+/// The statement every visitor must see: the library holds demonstrations,
+/// not client engagements.
 class _Disclosure extends StatelessWidget {
   const _Disclosure();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(maxWidth: 620),
+      constraints: const BoxConstraints(maxWidth: 680),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.goldLine),
-        boxShadow: AppColors.softShadow(0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -308,52 +256,8 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-/// Counts taken from the project data itself, counted up on first view.
-class _Stats extends StatelessWidget {
-  const _Stats({required this.demos, required this.concepts, required this.areas, required this.centered});
-
-  final int demos;
-  final int concepts;
-  final int areas;
-  final bool centered;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = [(demos, 'Working demos'), (concepts, 'Concept projects'), (areas, 'Service areas')];
-    return Wrap(
-      alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-      spacing: context.responsive(mobile: 28.0, desktop: 48.0),
-      runSpacing: 16,
-      children: [
-        for (final (value, label) in items)
-          Semantics(
-            label: '$value $label',
-            child: ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-                children: [
-                  CountUp(
-                    value: value,
-                    style: AppTypography.display(fontSize: context.responsive(mobile: 32.0, desktop: 44.0), fontWeight: FontWeight.w800, height: 1),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label.toUpperCase(),
-                    style: AppTypography.body(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// A category filter.
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.selected, required this.onTap});
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -377,11 +281,15 @@ class _Pill extends StatelessWidget {
               color: selected ? null : AppColors.white,
               borderRadius: BorderRadius.circular(AppRadius.pill),
               border: Border.all(color: selected ? AppColors.champagneGold : AppColors.cardBorder),
-              boxShadow: selected ? AppColors.glowShadow() : null,
             ),
             child: Text(
               label,
-              style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? AppColors.onPrimary : AppColors.ink, height: 1.2),
+              style: AppTypography.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.onPrimary : AppColors.ink,
+                height: 1.2,
+              ),
             ),
           ),
         ),
@@ -391,11 +299,11 @@ class _Pill extends StatelessWidget {
 }
 
 /// All / Working demos / Concepts, as a quiet segmented control.
-class _StatusToggle extends StatelessWidget {
-  const _StatusToggle({required this.value, required this.onChanged});
+class _KindToggle extends StatelessWidget {
+  const _KindToggle({required this.value, required this.onChanged});
 
-  final _Status value;
-  final ValueChanged<_Status> onChanged;
+  final _DemoKind value;
+  final ValueChanged<_DemoKind> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -409,32 +317,32 @@ class _StatusToggle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (status, label) in const [
-            (_Status.all, 'All projects'),
-            (_Status.demo, 'Working demos'),
-            (_Status.concept, 'Concepts'),
+          for (final (kind, label) in const [
+            (_DemoKind.all, 'All demos'),
+            (_DemoKind.working, 'Working demos'),
+            (_DemoKind.concept, 'Concepts'),
           ])
             Semantics(
               button: true,
-              selected: value == status,
+              selected: value == kind,
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
-                  onTap: () => onChanged(status),
+                  onTap: () => onChanged(kind),
                   child: AnimatedContainer(
                     duration: AppMotion.hover,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: value == status ? AppColors.goldWash : null,
+                      color: value == kind ? AppColors.goldWash : null,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(color: value == status ? AppColors.goldLine : Colors.transparent),
+                      border: Border.all(color: value == kind ? AppColors.goldLine : Colors.transparent),
                     ),
                     child: Text(
                       label,
                       style: AppTypography.body(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: value == status ? AppColors.accentDeep : AppColors.slate,
+                        color: value == kind ? AppColors.accentDeep : AppColors.slate,
                         height: 1.2,
                       ),
                     ),

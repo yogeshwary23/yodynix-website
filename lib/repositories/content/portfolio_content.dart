@@ -58,14 +58,14 @@ class ProjectCaseStudy {
 class PortfolioContent {
   PortfolioContent._();
 
-  static const String eyebrow = 'Our Portfolio';
-  static const String heading = 'Engineering Digital Experiences That Move Businesses Forward.';
-  static const String headingHighlight = 'Move Businesses Forward.';
+  static const String eyebrow = 'Demo & Concept Library';
+  static const String heading = 'Every Demonstration Project';
   static const String lead =
-      'Explore a collection of digital experiences, intelligent applications and innovative '
-      'solutions designed to demonstrate the capabilities of YODYNIX.';
+      'Working demos and concept projects for every service: clinic websites, booking apps, '
+      'CRMs, chatbots and more. Choose an area, then open any project to see its objective, '
+      'challenge, proposed solution and key features.';
 
-  /// Portfolio filters: a label and the service ids whose projects it shows
+  /// Demo library filters: a label and the service ids whose projects it shows
   /// (an empty list shows every project).
   static const List<(String, List<String>)> filters = [
     ('All Projects', []),
@@ -80,12 +80,7 @@ class PortfolioContent {
   static const String disclosure =
       'Projects displayed in this portfolio are YODYNIX demonstrations created to showcase '
       'our capabilities. They are not representations of completed client engagements. '
-      'Websites and software built for our clients are on the Our Work page.';
-
-  static const String closingHeading = 'Have a Project in Mind?';
-  static const String closingBody =
-      'Every demonstration here began with a simple question: how could this work better? '
-      'Tell us about your business and we will reply with clear next steps.';
+      'Websites and software built for our clients are marked Completed or In Progress.';
 
   /// The working demos run inside this Flutter web site.
   static const List<String> _flutterWeb = ['Flutter', 'Dart', 'Flutter Web'];

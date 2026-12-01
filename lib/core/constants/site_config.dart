@@ -24,6 +24,11 @@ class SiteConfig {
   /// The logo image itself is never altered.
   static const bool showWordmarkBesideLogo = true;
 
+  /// The default meta description; matches web/index.html. Pages with their
+  /// own pass it to `SubpageScaffold.description`.
+  static const String metaDescription =
+      'YODYNIX, Moshi, Pune: website development, mobile apps, custom software, AI automation and digital marketing for businesses and startups.';
+
   static const String website = 'https://www.yodynix.it.com';
 }
 

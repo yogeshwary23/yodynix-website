@@ -84,6 +84,38 @@ class ServiceOffering {
   final String imageAlt;
 }
 
+/// One of the eight headline services in the Services menu, on the Services
+/// page and on the homepage. Each opens the detail page of the
+/// [ServiceOffering] it is built on ([serviceId]); a highlight may cover
+/// more than one offering (e.g. AI with automation).
+class ServiceHighlight {
+  const ServiceHighlight({
+    required this.title,
+    required this.summary,
+    required this.benefits,
+    required this.icon,
+    required this.serviceId,
+    required this.ctaLabel,
+    String? visualId,
+  }) : visualId = visualId ?? serviceId;
+
+  final String title;
+  final String summary;
+
+  /// Three key benefits, shown as a short checklist.
+  final List<String> benefits;
+  final IconData icon;
+
+  /// The [ServiceOffering] whose page this highlight opens.
+  final String serviceId;
+
+  /// The [ServiceOffering] whose visual the card shows.
+  final String visualId;
+  final String ctaLabel;
+
+  String get route => AppRoutes.service(serviceId.replaceAll('_', '-'));
+}
+
 class TechItem {
   const TechItem(this.name, this.icon, this.color);
 

@@ -5,11 +5,10 @@
 class AssetPaths {
   AssetPaths._();
 
-  /// Recoloured variants of the mark (made by `tool/recolor_logo`); the
-  /// original `yodynix_logo.png` is kept unchanged. Deep charcoal + champagne
-  /// gold for white and light surfaces; platinum + gold for charcoal bands.
-  static const String logo = 'assets/images/brand/yodynix_logo_charcoal.png';
-  static const String logoOnDark = 'assets/images/brand/yodynix_logo_gold.png';
+  /// The official YODYNIX mark in its original blue and orange, used unaltered
+  /// on every surface. (The recoloured variants in the same folder are no
+  /// longer shown.) web/logo.png is the same mark at full resolution.
+  static const String logo = 'assets/images/brand/yodynix_logo.png';
   static const String founderPhoto = 'assets/images/team/founder_office.jpg';
 
   static const String hero = 'assets/images/hero/hero_visual';

@@ -10,12 +10,15 @@ import 'package:yodynix_website/features/demos/demo_page.dart';
 import 'package:yodynix_website/features/contact/contact_form.dart';
 import 'package:yodynix_website/features/home/home_page.dart';
 import 'package:yodynix_website/features/home/not_found_page.dart';
+import 'package:yodynix_website/features/industries/industries_page.dart';
+import 'package:yodynix_website/features/portfolio/case_study_page.dart';
 import 'package:yodynix_website/features/portfolio/portfolio_page.dart';
 import 'package:yodynix_website/features/portfolio/project_detail_page.dart';
 import 'package:yodynix_website/features/services/service_detail_page.dart';
 import 'package:yodynix_website/models/site_section.dart';
 import 'package:yodynix_website/repositories/content/service_pages_content.dart';
 import 'package:yodynix_website/repositories/content/services_content.dart';
+import 'package:yodynix_website/repositories/content/work_content.dart';
 import 'package:yodynix_website/services/asset_registry.dart';
 import 'package:yodynix_website/shared/layouts/site_navbar.dart';
 import 'package:yodynix_website/shared/three/scene_widgets.dart';
@@ -48,9 +51,10 @@ void main() {
   final servicesMenu = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Services menu');
 
   test('homepage section navigation has no Students item, in the agreed order', () {
+    // Careers sits under About; the Portfolio is added before Expertise.
     expect(
-      [for (final s in SiteSection.values) ?s.navLabel],
-      ['Home', 'About', 'Services', 'Expertise', 'Careers', 'Contact'],
+      [for (final s in SiteSection.navigation) s.navLabel],
+      ['Home', 'About', 'Services', 'Expertise', 'Contact'],
     );
   });
 
@@ -147,6 +151,13 @@ void main() {
       expect((build(AppRoutes.project(p.slug)) as ProjectDetailPage).project.id, p.id);
     }
     expect(build('/portfolio?filter=x'), isA<PortfolioPage>());
+    // Our Work and Demo Projects are now the Portfolio.
+    expect(build('/our-work'), isA<PortfolioPage>());
+    expect(build('/demo-projects'), isA<PortfolioPage>());
+    for (final p in WorkContent.projects.where((p) => p.caseStudy != null)) {
+      expect((build(p.caseStudyRoute!) as CaseStudyPage).project.id, p.id);
+    }
+    expect((build(AppRoutes.industry('oilgas')) as IndustriesPage).initialSector, 'oilgas');
     expect(build('/services/not-a-service'), isA<NotFoundPage>());
     expect(build('/demos/nope'), isA<NotFoundPage>());
     expect(build('/no-such-page'), isA<NotFoundPage>());
@@ -158,14 +169,24 @@ void main() {
     expect(demo.map((r) => r.settings.name), ['/', '/demos/mini-crm']);
     final project = AppRouter.onGenerateInitialRoutes('/portfolio/lumen-dental', onSectionLink: (_) {});
     expect(project.map((r) => r.settings.name), ['/', '/portfolio', '/portfolio/lumen-dental']);
+    final caseStudy = AppRouter.onGenerateInitialRoutes('/portfolio/bhairav-group', onSectionLink: (_) {});
+    expect(caseStudy.map((r) => r.settings.name), ['/', '/portfolio', '/portfolio/bhairav-group']);
   });
 
   testWidgets('Services dropdown lists all services and opens their pages', (tester) async {
     await pumpAt(tester, const Size(1440, 900));
     final navServices = find.descendant(of: find.byType(SiteNavbar), matching: find.text('Services'));
     expect(find.descendant(of: find.byType(SiteNavbar), matching: find.text('Students')), findsNothing);
-    expect(find.descendant(of: find.byType(SiteNavbar), matching: find.text('Portfolio')), findsOneWidget);
-    expect(find.descendant(of: find.byType(SiteNavbar), matching: find.text('Industries')), findsOneWidget);
+    final navLabels = [
+      for (final t in tester.widgetList<Text>(find.descendant(of: find.byType(SiteNavbar), matching: find.byType(Text)))) t.data,
+    ];
+    expect(
+      navLabels.where(['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Contact', 'Client Login', 'Get Started'].contains),
+      ['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Contact', 'Client Login', 'Get Started'],
+    );
+    for (final gone in ['Industries', 'Demo Projects', 'Careers']) {
+      expect(find.descendant(of: find.byType(SiteNavbar), matching: find.text(gone)), findsNothing, reason: gone);
+    }
 
     await tester.tap(navServices.last);
     await settle(tester);
@@ -321,8 +342,7 @@ void main() {
     final drawer = find.byType(Drawer);
     expect(find.descendant(of: drawer, matching: find.text('Students')), findsNothing);
     expect(find.descendant(of: drawer, matching: find.text('Portfolio')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Industries')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Careers')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Demo Projects')), findsNothing);
     expect(find.descendant(of: drawer, matching: find.text('Internship')), findsNothing);
 
     await tester.tap(find.descendant(of: drawer, matching: find.text('Services')));
@@ -330,6 +350,7 @@ void main() {
     for (final s in ServicesContent.services) {
       expect(find.descendant(of: drawer, matching: find.text(s.title)), findsOneWidget);
     }
+    expect(find.descendant(of: drawer, matching: find.text('Industries we serve')), findsOneWidget);
     final target = ServicesContent.services.last;
     await tester.ensureVisible(find.descendant(of: drawer, matching: find.text(target.title)));
     // ensureVisible jumps the list; lay it out before tapping the new position.

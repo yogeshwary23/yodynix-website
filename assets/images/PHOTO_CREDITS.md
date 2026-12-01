@@ -136,14 +136,25 @@ images excluded). Downloaded as WebP at 1200–1400px wide for web performance.
 
 | File | Unsplash photo ID |
 |---|---|
-| `industries/finance.webp` | 1768270181430-3e3672a32283 |
+| `industries/construction.webp` | 1527335988388-b40ee248d80c |
 | `industries/oilgas.webp` | 1786532852011-443cba5dc9fe |
-| `industries/logistics.webp` | 1782948603191-065fb15e2e8e |
-| `industries/ecommerce.webp` | 1449247666642-264389f5f5b1 |
+| `industries/retail.webp` | 1611591437281-460bfbe1220a |
 | `industries/healthcare.webp` | 1758691461888-b74515208d7a |
+| `industries/manufacturing.webp` | 1504917595217-d4dc5ebe6122 |
+| `industries/professional.webp` | 1768270181430-3e3672a32283 |
 | `industries/education.webp` | 1524178232363-1fb2b075b655 |
-| `industries/realestate.webp` | 1527335988388-b40ee248d80c |
-| `industries/hospitality.webp` | 1766832255363-c9f060ade8b0 |
+| `industries/realestate.webp` | 1600585154340-be6161a56a0c |
+
+No longer shown since the sectors were regrouped, kept for reference:
+`industries/logistics.webp` (1782948603191-065fb15e2e8e),
+`industries/ecommerce.webp` (1449247666642-264389f5f5b1),
+`industries/hospitality.webp` (1766832255363-c9f060ade8b0).
+
+## Client project screenshots
+
+`our_work/*.webp` are screenshots of each client's own site or app.
+`our_work/bhairav_group.webp` was captured from https://www.bhairavgroup.com
+(1280 × 800) on 2026-12-01.
 
 ## Portfolio page
 

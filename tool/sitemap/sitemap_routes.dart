@@ -4,6 +4,7 @@ import 'package:yodynix_website/models/about_page.dart';
 import 'package:yodynix_website/repositories/content/pillar_pages_content.dart';
 import 'package:yodynix_website/repositories/content/service_pages_content.dart';
 import 'package:yodynix_website/repositories/content/services_content.dart';
+import 'package:yodynix_website/repositories/content/work_content.dart';
 
 const siteOrigin = 'https://www.yodynix.it.com';
 
@@ -19,10 +20,10 @@ List<String> publicRoutes() => [
   for (final service in ServicesContent.services) service.route,
   AppRoutes.expertise,
   AppRoutes.portfolio,
+  for (final project in WorkContent.projects) ?project.caseStudyRoute,
   for (final project in ServicePagesContent.allProjects) AppRoutes.project(project.slug),
   for (final demo in DemoCatalog.demos) demo.route,
   AppRoutes.industries,
-  AppRoutes.ourWork,
   AppRoutes.careers,
   AppRoutes.privacy,
   AppRoutes.terms,

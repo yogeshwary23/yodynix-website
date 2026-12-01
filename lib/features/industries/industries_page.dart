@@ -22,9 +22,13 @@ import '../../shared/widgets/section_widgets.dart';
 /// `/industries`: a hero with the eight sectors linked in 3D, then one
 /// editorial section per sector: a photograph of the sector with its own 3D
 /// arrangement set into it, the solutions that fit it and links to the
-/// relevant services.
+/// relevant services. [initialSector] (`/industries?sector=<id>`) opens the
+/// page scrolled to that sector.
 class IndustriesPage extends StatefulWidget {
-  const IndustriesPage({super.key});
+  const IndustriesPage({super.key, this.initialSector});
+
+  /// An [IndustryProfile.id]; unknown ids open the page at the top.
+  final String? initialSector;
 
   @override
   State<IndustriesPage> createState() => _IndustriesPageState();
@@ -33,12 +37,20 @@ class IndustriesPage extends StatefulWidget {
 class _IndustriesPageState extends State<IndustriesPage> {
   final _sectionKeys = [for (final i in IndustriesContent.industries) GlobalKey(debugLabel: i.id)];
 
-  void _jumpTo(int index) {
+  @override
+  void initState() {
+    super.initState();
+    final index = IndustriesContent.industries.indexWhere((i) => i.id == widget.initialSector);
+    // Arriving from a link lands on the sector at once rather than scrolling past the others.
+    if (index >= 0) WidgetsBinding.instance.addPostFrameCallback((_) => _jumpTo(index, animate: false));
+  }
+
+  void _jumpTo(int index, {bool animate = true}) {
     final ctx = _sectionKeys[index].currentContext;
-    if (ctx == null) return;
+    if (ctx == null || !mounted) return;
     Scrollable.ensureVisible(
       ctx,
-      duration: prefersReducedMotion(context) ? Duration.zero : const Duration(milliseconds: 900),
+      duration: !animate || prefersReducedMotion(context) ? Duration.zero : const Duration(milliseconds: 900),
       curve: Curves.easeInOutCubic,
       alignment: 0.02,
     );
@@ -416,7 +428,7 @@ class _IndustryVisualState extends State<_IndustryVisual> {
                           borderRadius: BorderRadius.circular(AppRadius.lg - 1.5),
                           child: Section3DScene(
                             scene: Scene3D.industries,
-                            variant: industry.id,
+                            variant: industry.scene,
                             background: widget.panelColor,
                             pointer: pointer,
                             focus: _hover ? 1 : 0,
