@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/constants/site_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/surface_tone.dart';
@@ -105,6 +106,13 @@ class _ContactFormState extends State<ContactForm> {
       timeToComplete: DateTime.now().difference(_shownAt),
     );
     final result = await widget.repository.submit(enquiry);
+    if (result.status == SubmissionStatus.success) {
+      trackEvent('generate_lead', {
+        'service': enquiry.service,
+        'budget': enquiry.budget,
+        'contact_method': enquiry.preferredContactMethod,
+      });
+    }
     if (!mounted) return;
     setState(() {
       _submitting = false;

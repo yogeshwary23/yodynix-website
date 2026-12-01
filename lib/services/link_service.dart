@@ -1,5 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/analytics/analytics.dart';
+
 class LinkService {
   LinkService._();
 
@@ -10,11 +12,13 @@ class LinkService {
   }
 
   static Future<bool> email(String address, {String? subject}) {
+    trackEvent('click_email', {'subject': subject});
     final uri = Uri(scheme: 'mailto', path: address, query: subject == null ? null : 'subject=${Uri.encodeComponent(subject)}');
     return launchUrl(uri);
   }
 
   static Future<bool> call(String phone) {
+    trackEvent('click_call');
     return launchUrl(Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), '')));
   }
 

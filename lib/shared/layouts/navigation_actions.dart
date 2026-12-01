@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/routing/app_navigation.dart';
 import '../../core/routing/app_routes.dart';
 import '../../models/about_page.dart';
@@ -18,6 +19,7 @@ import '../widgets/site_dialog.dart';
 void goToSection(BuildContext context, SiteSection section, {String? enquiryService, bool showForm = false}) {
   final nav = SectionNavigatorScope.read(context);
   if (enquiryService != null) nav.contactPrefill.value = enquiryService;
+  if (section == SiteSection.contact) trackEvent('contact_cta', {'service': enquiryService});
 
   switch (section) {
     case SiteSection.about:

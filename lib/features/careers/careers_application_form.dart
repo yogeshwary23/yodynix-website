@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/constants/site_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
@@ -153,6 +154,9 @@ class _CareersApplicationFormState extends State<CareersApplicationForm> {
       timeToComplete: DateTime.now().difference(_shownAt),
     );
     final result = await widget.repository.submit(application);
+    if (result.status == SubmissionStatus.success) {
+      trackEvent('job_application', {'position': application.position, 'kind': application.kind.name});
+    }
     if (!mounted) return;
     final sent = result.status == SubmissionStatus.success;
     setState(() {
