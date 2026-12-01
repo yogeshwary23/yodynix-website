@@ -161,6 +161,17 @@ void main() {
       expect(String.fromCharCodes(bytes.sublist(1, 4)), 'PNG');
     });
 
+    test('the loading screen shows the same logo file as the header', () {
+      final splash = RegExp(r'<div id="splash"[^>]*>\s*(?:<!--[\s\S]*?-->\s*)?<img src="([^"]+)"').firstMatch(indexHtml);
+      expect(splash, isNotNull);
+      expect(splash!.group(1), 'assets/${AssetPaths.logo}');
+      // App icons carry a version, so long-cached copies of the retired gold
+      // icons are never reused.
+      for (final m in RegExp(r'icons/Icon[^"]*\.png[^"]*').allMatches(indexHtml + File('web/manifest.json').readAsStringSync())) {
+        expect(m.group(0), endsWith('?v=2'), reason: m.group(0));
+      }
+    });
+
     test('the website is published by the organization', () {
       expect(site['url'], '$siteOrigin/');
       expect(site['name'], SiteConfig.brandName);
@@ -240,13 +251,21 @@ void main() {
     }
     expect(opened, urls);
 
-    // LinkedIn shows its own "in" mark, not the generic briefcase icon.
-    final linkedIn = find.byTooltip('LinkedIn');
-    expect(
-      find.descendant(of: linkedIn, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter is LinkedInGlyphPainter)),
-      findsOneWidget,
-    );
-    expect(find.descendant(of: linkedIn, matching: find.byIcon(Icons.work_outline_rounded)), findsNothing);
+    // Each button shows its platform's official mark, never a generic icon
+    // (camera, briefcase, Material "f").
+    for (final link in SocialConfig.links) {
+      final button = find.byTooltip(link.platform.label);
+      expect(
+        find.descendant(of: button, matching: find.byWidgetPredicate((w) => w is BrandSocialIcon && w.platform == link.platform)),
+        findsOneWidget,
+        reason: link.platform.label,
+      );
+      expect(find.descendant(of: button, matching: find.byType(Icon)), findsNothing, reason: link.platform.label);
+      final painter = tester.widget<CustomPaint>(
+        find.descendant(of: button, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter is BrandGlyphPainter)),
+      );
+      expect((painter.painter! as BrandGlyphPainter).platform, link.platform);
+    }
 
     // Contact: one Social Media card with a line per profile.
     opened.clear();
@@ -258,6 +277,15 @@ void main() {
       await tester.pump();
     }
     expect(opened, urls);
+    // Each profile line carries its platform's mark.
+    final card = find.ancestor(of: find.text('Social Media'), matching: find.byType(Row)).last;
+    for (final link in SocialConfig.links) {
+      expect(
+        find.descendant(of: card, matching: find.byWidgetPredicate((w) => w is BrandSocialIcon && w.platform == link.platform)),
+        findsOneWidget,
+        reason: link.platform.label,
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 }

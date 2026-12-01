@@ -193,16 +193,20 @@ class _BrandBlock extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
+              // Each platform's official mark in its own colours.
               for (final link in SocialConfig.links)
                 Tooltip(
                   message: link.platform.label,
                   child: Material(
-                    color: AppColors.charcoal,
-                    shape: const CircleBorder(side: BorderSide(color: AppColors.darkBorder)),
+                    type: MaterialType.transparency,
                     child: InkWell(
-                      customBorder: const CircleBorder(),
+                      borderRadius: BorderRadius.circular(10),
                       onTap: () => LinkService.open(link.url),
-                      child: SizedBox(width: 40, height: 40, child: SocialIcon(link.platform, size: 16, color: AppColors.onDark)),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(child: BrandSocialIcon(link.platform, size: 30)),
+                      ),
                     ),
                   ),
                 ),

@@ -47,7 +47,23 @@ class AppColors {
   // ── Header ──────────────────────────────────────────────────────────────
   static const Color topBar = Color(0xFF292722); // top information bar
   static const Color topBarGold = Color(0xFFC6A875); // icons and accents on [topBar]
-  static const Color logoCharcoal = Color(0xFF242321); // logo symbol and wordmark on white
+  static const Color logoCharcoal = Color(0xFF242321); // the category line under the wordmark on white
+
+  /// The YODYNIX wordmark on light surfaces, in the logo's own colours
+  /// (sampled from yodynix_logo.png): "YODY" in its blue and "NIX" in its
+  /// orange, as the mark's two halves are, under [wordmarkSheen]. The palest
+  /// orange of the mark is left out so both hold well over 3:1 on white,
+  /// enough for the large, heavy wordmark.
+  static const Color wordmarkBlue = Color(0xFF0B57B8);
+  static const Color wordmarkOrange = Color(0xFFF0500A);
+
+  /// Deepens the wordmark slightly towards its base, like the light on the
+  /// logo's 3D ribbons. Multiplied over the colours, so the hues stay true.
+  static const LinearGradient wordmarkSheen = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFFFFF), Color(0xFFD2D2D2)],
+  );
 
   // ── Cards ───────────────────────────────────────────────────────────────
   // Content cards are white tiles with a fine platinum edge and a soft, warm

@@ -43,16 +43,7 @@ class BrandLogo extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              SiteConfig.brandName,
-              style: AppTypography.display(
-                fontSize: height * 0.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: height * 0.045,
-                height: 1.05,
-                color: tone.isDark ? tone.ink : AppColors.logoCharcoal,
-              ),
-            ),
+            _wordmark(tone.isDark ? tone.ink : null),
             if (showCategory) ...[
               SizedBox(height: height * 0.06),
               Text(
@@ -69,6 +60,34 @@ class BrandLogo extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  /// "YODYNIX" in [color] on dark bands; on light surfaces "YODY" in the
+  /// logo's blue and "NIX" in its orange, under a soft sheen.
+  Widget _wordmark(Color? color) {
+    final style = AppTypography.display(
+      fontSize: height * 0.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: height * 0.045,
+      height: 1.05,
+      color: color ?? AppColors.wordmarkBlue,
+    );
+    const name = SiteConfig.brandName;
+    if (color != null) return Text(name, style: style);
+    return ShaderMask(
+      blendMode: BlendMode.modulate,
+      shaderCallback: AppColors.wordmarkSheen.createShader,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: name.substring(0, 4), style: const TextStyle(color: AppColors.wordmarkBlue)),
+            TextSpan(text: name.substring(4), style: const TextStyle(color: AppColors.wordmarkOrange)),
+          ],
+        ),
+        style: style,
+        semanticsLabel: name,
+      ),
     );
   }
 }

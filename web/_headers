@@ -22,5 +22,7 @@
   Cache-Control: public, max-age=2592000
 /three/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# App icons: one day, so a changed icon reaches everyone (and Cloudflare's
+# edge) within a day. index.html and manifest.json also version their URLs.
 /icons/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=86400

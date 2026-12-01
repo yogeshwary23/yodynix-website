@@ -5,12 +5,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/responsive.dart';
 import '../../repositories/contact_repository.dart';
-import '../../models/social_link.dart';
 import '../../providers/section_navigator.dart';
 import '../../services/link_service.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/reveal.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/social_icon.dart';
 import 'contact_form.dart';
 
 class ContactSection extends StatelessWidget {
@@ -111,14 +111,19 @@ class _ContactChannels extends StatelessWidget {
           icon: Icons.public_rounded,
           label: 'Social Media',
           lines: [
-            for (final link in social) _ChannelLine(link.platform.label, () => LinkService.open(link.url)),
+            for (final link in social)
+              _ChannelLine(
+                link.platform.label,
+                () => LinkService.open(link.url),
+                leading: BrandSocialIcon(link.platform, size: 18),
+              ),
           ],
           color: AppColors.accent,
         )
       else
         _Channel(
           icon: social.first.platform.icon,
-          leading: social.first.platform == SocialPlatform.instagram ? const _InstagramLogo(size: 42) : null,
+          leading: BrandSocialIcon(social.first.platform, size: 42),
           label: social.first.platform.label,
           lines: [_ChannelLine(social.first.handle ?? social.first.platform.label, () => LinkService.open(social.first.url))],
           color: AppColors.accent,
@@ -145,11 +150,14 @@ class _ContactChannels extends StatelessWidget {
 
 /// One line of a contact card; tappable when [onTap] is set.
 class _ChannelLine {
-  const _ChannelLine(this.text, this.onTap, {this.wrap = false});
+  const _ChannelLine(this.text, this.onTap, {this.wrap = false, this.leading});
 
   final String text;
   final VoidCallback? onTap;
   final bool wrap;
+
+  /// Shown before the text, e.g. a social platform's own mark.
+  final Widget? leading;
 }
 
 class _Channel extends StatelessWidget {
@@ -256,6 +264,7 @@ class _LineLinkState extends State<_LineLink> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.line.leading case final leading?) ...[leading, const SizedBox(width: 8)],
               Flexible(
                 child: Text(widget.line.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: _valueStyle(color)),
               ),
@@ -266,59 +275,4 @@ class _LineLinkState extends State<_LineLink> {
       ),
     );
   }
-}
-
-/// The Instagram glyph — camera outline on the brand gradient — drawn in
-/// code so no third-party icon package or image asset is needed.
-class _InstagramLogo extends StatelessWidget {
-  const _InstagramLogo({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: const RadialGradient(
-          center: Alignment(-0.7, 1.15),
-          radius: 1.45,
-          // Champagne rather than Instagram's own gradient, which runs into
-          // blue: the site palette has no blue.
-          colors: [
-            Color(0xFFF1E2BF),
-            Color(0xFFD9BC82),
-            Color(0xFFC6A46A),
-            Color(0xFFA98245),
-            Color(0xFF7A5A28),
-          ],
-          stops: [0, 0.25, 0.5, 0.75, 1],
-        ),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFFA98245).withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
-        ],
-      ),
-      child: CustomPaint(painter: _InstagramGlyphPainter()),
-    );
-  }
-}
-
-class _InstagramGlyphPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final stroke = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.075;
-    final body = Rect.fromLTWH(s * 0.22, s * 0.22, s * 0.56, s * 0.56);
-    canvas.drawRRect(RRect.fromRectAndRadius(body, Radius.circular(s * 0.16)), stroke);
-    canvas.drawCircle(Offset(s / 2, s / 2), s * 0.13, stroke);
-    canvas.drawCircle(Offset(s * 0.665, s * 0.335), s * 0.04, Paint()..color = Colors.white);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
