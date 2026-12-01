@@ -174,10 +174,10 @@ class HeroStatsConfig {
 
   /// (value, suffix, label)
   static const List<(int, String, String)> stats = [
-    (23, '+', 'Websites Developed'),
-    (40, '+', 'Mobile Apps Developed'),
-    (65, '+', 'Projects Completed'),
-    (35, '+', 'Happy Clients'),
-    (12, '+', 'Technology Solutions'),
+    (5, '+', 'Websites Developed'),
+    (4, '+', 'Mobile Apps Developed'),
+    (9, '+', 'Projects Completed'),
+    (15, '+', 'Happy Clients'),
+    (20, '+', 'Technology Solutions'),
   ];
 }
