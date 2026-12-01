@@ -37,6 +37,7 @@ class DemoPage extends StatelessWidget {
 
     return SubpageScaffold(
       title: '${project.name} Demo',
+      description: 'Working demo by YODYNIX: ${project.summary}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

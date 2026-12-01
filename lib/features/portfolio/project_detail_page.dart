@@ -37,6 +37,7 @@ class ProjectDetailPage extends StatelessWidget {
     final service = ServicePagesContent.serviceOf(project);
     return SubpageScaffold(
       title: project.name,
+      description: project.summary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

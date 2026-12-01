@@ -88,6 +88,7 @@ class _CareersPageState extends State<CareersPage> {
 
     return SubpageScaffold(
       title: 'Careers',
+      description: CareersContent.description,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -16,16 +16,19 @@ import 'site_navbar.dart';
 /// [description] becomes the page's meta description while it is the page
 /// on top; without one the site's default description is used.
 class SubpageScaffold extends StatelessWidget {
-  const SubpageScaffold({super.key, required this.title, required this.child, this.description});
+  const SubpageScaffold({super.key, required this.title, required this.child, this.description, this.noindex = false});
 
   final String title;
   final Widget child;
   final String? description;
 
+  /// Asks search engines not to index the page (e.g. the 404 page).
+  final bool noindex;
+
   @override
   Widget build(BuildContext context) {
     if (ModalRoute.of(context)?.isCurrent ?? true) {
-      setPageMeta(title: '$title | YODYNIX', description: description ?? SiteConfig.metaDescription);
+      setPageMeta(title: '$title | YODYNIX', description: description ?? SiteConfig.metaDescription, noindex: noindex);
     }
     return Title(
       title: '$title | YODYNIX',

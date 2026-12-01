@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/analytics/analytics.dart';
 import '../models/site_section.dart';
 
 /// Owns the homepage scroll position: smooth-scrolls to sections, tracks the
@@ -74,6 +75,7 @@ class SectionNavigator extends ChangeNotifier {
   /// Scrolls to the enquiry form, optionally pre-selecting a service.
   Future<void> startEnquiry({String? service}) {
     if (service != null) contactPrefill.value = service;
+    trackEvent('contact_cta', {'service': service, 'from': 'hero'});
     return scrollTo(SiteSection.contact);
   }
 

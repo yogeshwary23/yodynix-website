@@ -23,6 +23,7 @@ class NotFoundPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return SubpageScaffold(
       title: 'Page Not Found',
+      noindex: true,
       child: SectionShell(
         background: AppColors.pearlWhite,
         topPadding: context.responsive(mobile: 64.0, desktop: 112.0),

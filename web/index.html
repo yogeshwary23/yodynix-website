@@ -190,7 +190,22 @@
     })();
     // Called by the app (lib/core/seo/page_meta_web.dart) as each page opens,
     // so every page carries its own description and social title.
+    function yodynixSyncCanonical() {
+      var path = window.location.pathname.replace(/\/+$/, '') || '/';
+      var url = 'https://www.yodynix.it.com' + path;
+      document.querySelector('link[rel="canonical"]').setAttribute('href', url);
+      var og = document.querySelector('meta[property="og:url"]');
+      if (og) og.setAttribute('content', url);
+    }
+    // Robots meta per page: the 404 page asks not to be indexed.
+    window.yodynixSetRobots = function (content) {
+      var el = document.querySelector('meta[name="robots"]');
+      if (el && content) el.setAttribute('content', content);
+    };
     window.yodynixSetMeta = function (title, description) {
+      // The app may redirect an alias (/our-work -> /portfolio) after this
+      // call, so the canonical URL follows the address once it settles.
+      setTimeout(yodynixSyncCanonical, 0);
       function set(selector, value) {
         var el = document.querySelector(selector);
         if (el && value) el.setAttribute('content', value);

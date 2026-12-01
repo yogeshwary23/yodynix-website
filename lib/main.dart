@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -11,6 +13,10 @@ Future<void> main() async {
   // old /#/ links onto the matching path before the app starts.
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep the semantics tree on, so every page's text is also in the DOM:
+  // search engines can read it and screen readers work without the visitor
+  // having to find Flutter's hidden "Enable accessibility" button.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   // Fonts are bundled in assets/fonts; never fetch from Google at runtime.
   GoogleFonts.config.allowRuntimeFetching = false;
   // Wait for every bundled weight before the first frame. Otherwise text is

@@ -65,6 +65,7 @@ class _PillarDetailPageState extends State<PillarDetailPage> {
 
     return SubpageScaffold(
       title: content.title,
+      description: content.heroLead,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

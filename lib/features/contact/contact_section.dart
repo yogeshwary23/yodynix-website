@@ -90,15 +90,15 @@ class _ContactChannels extends StatelessWidget {
         lines: [for (final phone in ContactConfig.phones) _ChannelLine(phone, () => LinkService.call(phone))],
         color: AppColors.mint,
       ),
+      if (whatsapp != null)
       _Channel(
         icon: Icons.chat_outlined,
         label: 'WhatsApp',
         lines: [
-          if (whatsapp != null)
-            _ChannelLine(
-              'Chat with us',
-              () => LinkService.whatsapp(whatsapp, message: 'Hello Yodynix, I would like to discuss a project.'),
-            ),
+          _ChannelLine(
+            'Chat with us',
+            () => LinkService.whatsapp(whatsapp, message: 'Hello Yodynix, I would like to discuss a project.'),
+          ),
         ],
         color: const Color(0xFF25D366),
       ),

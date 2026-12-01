@@ -43,6 +43,7 @@ class AboutPageView extends StatelessWidget {
 
     return SubpageScaffold(
       title: page.title,
+      description: lead,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

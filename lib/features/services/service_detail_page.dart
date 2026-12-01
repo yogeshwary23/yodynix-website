@@ -52,6 +52,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
 
     return SubpageScaffold(
       title: service.title,
+      description: '${service.title} in Moshi, Pune by YODYNIX. ${service.summary}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

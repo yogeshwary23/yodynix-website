@@ -61,6 +61,7 @@ class _IndustriesPageState extends State<IndustriesPage> {
     const industries = IndustriesContent.industries;
     return SubpageScaffold(
       title: 'Industries',
+      description: IndustriesContent.lead,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
