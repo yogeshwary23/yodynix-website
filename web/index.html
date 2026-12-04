@@ -16,6 +16,60 @@
   <meta name="theme-color" content="#F8F6F1">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://www.yodynix.it.com/">
+
+  <!-- Google Analytics 4 (property "yodynix.it.com", stream "YODYNIX Website").
+       Enhanced measurement in GA4 sends a page_view on every route change,
+       since Flutter uses browser history. The app sends its own events
+       (enquiries, calls, CTAs) through window.yodynixTrack (lib/core/analytics). -->
+  <script>
+    (function () {
+      var GA_ID = 'G-M0CY15FERQ';
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date());
+      gtag('config', GA_ID);
+      window.yodynixTrack = function (name, paramsJson) {
+        var params = {};
+        try { params = JSON.parse(paramsJson || '{}'); } catch (e) {}
+        gtag('event', name, params);
+        if (window.clarity) window.clarity('event', name);
+      };
+    })();
+  </script>
+
+  <!-- Microsoft Clarity (project znso3te39n): heatmaps and session recordings.
+       App events sent through window.yodynixTrack also reach Clarity as
+       custom events, so recordings can be filtered by enquiries, calls, CTAs. -->
+  <script type="text/javascript">
+    (function (c, l, a, r, i, t, y) {
+      c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+      t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+      y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+    })(window, document, 'clarity', 'script', 'znso3te39n');
+  </script>
+
+  <!-- Startup: fetch what the first frame needs alongside the engine, instead
+       of one after another. CanvasKit comes from gstatic; main() reads the
+       asset manifest and waits for the brand fonts (lib/main.dart) before the
+       first frame, so they are requested here, in parallel with the engine. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/AssetManifest.bin.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-SemiBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-Bold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Sora-ExtraBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Regular.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Medium.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-SemiBold.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Inter-Bold.ttf" as="fetch" crossorigin>
+  <!-- The hero's still render, shown on every device until (or instead of)
+       the live 3D scene: lib/shared/three/mobile_3d_fallback.dart. -->
+  <link rel="preload" href="assets/assets/images/renders/hero.webp" as="fetch" crossorigin>
   <script>
     // Old hash links (/#/careers) open the same page at its clean URL.
     (function () {
@@ -50,7 +104,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="YODYNIX">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <!-- ?v=2: the icons became the original blue and orange mark; the version
+       gives them new cache keys, so long-cached gold copies are never shown. -->
+  <link rel="apple-touch-icon" href="icons/Icon-192.png?v=2">
   <link rel="icon" type="image/png" href="favicon.png"/>
   <link rel="manifest" href="manifest.json">
 
@@ -144,11 +200,42 @@
       var og = document.querySelector('meta[property="og:url"]');
       if (og) og.setAttribute('content', url);
     })();
+    // Called by the app (lib/core/seo/page_meta_web.dart) as each page opens,
+    // so every page carries its own description and social title.
+    function yodynixSyncCanonical() {
+      var path = window.location.pathname.replace(/\/+$/, '') || '/';
+      var url = 'https://www.yodynix.it.com' + path;
+      document.querySelector('link[rel="canonical"]').setAttribute('href', url);
+      var og = document.querySelector('meta[property="og:url"]');
+      if (og) og.setAttribute('content', url);
+    }
+    // Robots meta per page: the 404 page asks not to be indexed.
+    window.yodynixSetRobots = function (content) {
+      var el = document.querySelector('meta[name="robots"]');
+      if (el && content) el.setAttribute('content', content);
+    };
+    window.yodynixSetMeta = function (title, description) {
+      // The app may redirect an alias (/our-work -> /portfolio) after this
+      // call, so the canonical URL follows the address once it settles.
+      setTimeout(yodynixSyncCanonical, 0);
+      function set(selector, value) {
+        var el = document.querySelector(selector);
+        if (el && value) el.setAttribute('content', value);
+      }
+      set('meta[name="description"]', description);
+      set('meta[property="og:title"]', title);
+      set('meta[property="og:description"]', description);
+      set('meta[name="twitter:title"]', title);
+      set('meta[name="twitter:description"]', description);
+    };
   </script>
 </head>
 <body>
   <div id="splash" aria-hidden="true">
-    <img src="icons/Icon-192.png" alt="">
+    <!-- The header's own logo file (AssetPaths.logo): the original blue and
+         orange mark, so the loading screen shows exactly what the header
+         shows, and the app finds the file already downloaded. -->
+    <img src="assets/assets/images/brand/yodynix_logo.png" alt="" width="88" height="88">
     <div class="bar"></div>
   </div>
 
