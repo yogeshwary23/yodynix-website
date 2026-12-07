@@ -120,6 +120,7 @@ SiteSection? currentSectionPage(BuildContext context) {
   return switch (name == null ? null : AppRoutes.resolve(name)) {
     AppRoutes.services => SiteSection.services,
     AppRoutes.expertise => SiteSection.expertise,
+    AppRoutes.careers => SiteSection.careers,
     _ => null,
   };
 }

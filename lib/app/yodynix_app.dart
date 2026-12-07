@@ -7,6 +7,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/home/home_page.dart';
 import '../providers/section_navigator.dart';
+import '../shared/widgets/whatsapp_button.dart';
 
 class YodynixApp extends StatefulWidget {
   const YodynixApp({super.key});
@@ -43,6 +44,8 @@ class _YodynixAppState extends State<YodynixApp> {
         routeInformationParser: _navigation.routeInformationParser,
         routeInformationProvider: _navigation.routeInformationProvider,
         backButtonDispatcher: RootBackButtonDispatcher(),
+        // One button above every page, rather than one per page.
+        builder: (context, child) => WhatsAppOverlay(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

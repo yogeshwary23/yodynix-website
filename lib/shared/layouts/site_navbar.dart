@@ -40,7 +40,6 @@ class SiteNavbar extends StatelessWidget {
       nav.active,
       aboutPage,
       service,
-      careers: isCareersRoute(context),
       page: sitePage,
       sectionPage: currentSectionPage(context),
     );
@@ -104,9 +103,7 @@ class SiteNavbar extends StatelessWidget {
                                 onTitleTap: () => openAboutPage(context, AboutPage.defaultPage),
                                 menuBuilder: (run) => _AboutMenu(
                                   current: aboutPage,
-                                  careersActive: isCareersRoute(context),
                                   onSelect: (page) => run(() => openAboutPage(context, page)),
-                                  onCareers: () => run(() => openCareersPage(context)),
                                 ),
                               )
                             else if (section == SiteSection.services)
@@ -180,15 +177,13 @@ class SiteNavbar extends StatelessWidget {
   }
 }
 
-/// On an About, Services, Expertise, service or Careers page that area's
-/// item is active, whatever the homepage scroll position underneath. Careers
-/// sits under About and Industries under Services; on the Portfolio only its
-/// own item is lit.
+/// On an About, Services, Expertise, Careers or service page that area's
+/// item is active, whatever the homepage scroll position underneath.
+/// Industries sits under Services; on the Portfolio only its own item is lit.
 bool Function(SiteSection) _activeResolver(
   SiteSection scrolled,
   AboutPage? aboutPage,
   ServiceOffering? service, {
-  bool careers = false,
   SitePage? page,
   SiteSection? sectionPage,
 }) {
@@ -196,7 +191,7 @@ bool Function(SiteSection) _activeResolver(
     if (page == SitePage.industries) return s == SiteSection.services;
     if (page != null) return false;
     if (sectionPage != null) return s == sectionPage;
-    if (aboutPage != null || careers) return s == SiteSection.about;
+    if (aboutPage != null) return s == SiteSection.about;
     if (service != null) return s == SiteSection.services;
     return scrolled == s;
   };
@@ -431,12 +426,10 @@ class _DropdownNavItemState extends State<_DropdownNavItem> with SingleTickerPro
 }
 
 class _AboutMenu extends StatelessWidget {
-  const _AboutMenu({required this.current, required this.careersActive, required this.onSelect, required this.onCareers});
+  const _AboutMenu({required this.current, required this.onSelect});
 
   final AboutPage? current;
-  final bool careersActive;
   final ValueChanged<AboutPage> onSelect;
-  final VoidCallback onCareers;
 
   @override
   Widget build(BuildContext context) {
@@ -480,13 +473,6 @@ class _AboutMenu extends StatelessWidget {
                   active: page == current,
                   onTap: () => onSelect(page),
                 ),
-              _AboutMenuItem(
-                icon: Icons.work_outline_rounded,
-                title: 'Careers',
-                summary: 'Open positions and how to apply to join the team.',
-                active: careersActive,
-                onTap: onCareers,
-              ),
             ],
           ),
         ),
@@ -794,7 +780,6 @@ class MobileNavDrawer extends StatelessWidget {
       nav.active,
       aboutPage,
       service,
-      careers: isCareersRoute(context),
       page: sitePage,
       sectionPage: currentSectionPage(context),
     );
@@ -840,7 +825,7 @@ class MobileNavDrawer extends StatelessWidget {
                         _DrawerGroup(
                           label: 'About',
                           active: isActive(section),
-                          initiallyExpanded: aboutPage != null || isCareersRoute(context),
+                          initiallyExpanded: aboutPage != null,
                           children: [
                             for (final page in AboutPage.values)
                               _DrawerSubItem(
@@ -849,12 +834,6 @@ class MobileNavDrawer extends StatelessWidget {
                                 active: page == aboutPage,
                                 onTap: () => navigate(() => openAboutPage(context, page)),
                               ),
-                            _DrawerSubItem(
-                              icon: Icons.work_outline_rounded,
-                              label: 'Careers',
-                              active: isCareersRoute(context),
-                              onTap: () => navigate(() => openCareersPage(context)),
-                            ),
                           ],
                         )
                       else if (section == SiteSection.services)

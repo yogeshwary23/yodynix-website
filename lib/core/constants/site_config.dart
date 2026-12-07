@@ -60,6 +60,14 @@ class ContactConfig {
   // TODO(yodynix): add the WhatsApp number with country code, digits only, e.g. '910000000000'.
   static const String? whatsappNumber = null;
 
+  /// Number behind the floating "Chat with us" button (digits only, with
+  /// country code). Kept apart from [whatsappNumber] so adding the button
+  /// does not also switch on the WhatsApp links in the footer and contact
+  /// section.
+  static const String floatingWhatsappNumber = '919766182320';
+  static const String floatingWhatsappMessage =
+      'Hello YODYNIX Team, I visited your website and would like to know more about your services.';
+
   static const String address = 'Yashada Supreme, 8th Floor, Office No. 802, Moshi, Pune – 412105, Maharashtra, India.';
 
   /// Short form of [address] for compact spots such as the job cards.

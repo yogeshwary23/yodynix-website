@@ -51,10 +51,10 @@ void main() {
   final servicesMenu = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Services menu');
 
   test('homepage section navigation has no Students item, in the agreed order', () {
-    // Careers sits under About; the Portfolio is added before Expertise.
+    // The Portfolio is added before Expertise; Careers is its own item.
     expect(
       [for (final s in SiteSection.navigation) s.navLabel],
-      ['Home', 'About', 'Services', 'Expertise', 'Contact'],
+      ['Home', 'About', 'Services', 'Expertise', 'Careers', 'Contact'],
     );
   });
 
@@ -181,10 +181,10 @@ void main() {
       for (final t in tester.widgetList<Text>(find.descendant(of: find.byType(SiteNavbar), matching: find.byType(Text)))) t.data,
     ];
     expect(
-      navLabels.where(['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Contact', 'Client Login', 'Get Started'].contains),
-      ['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Contact', 'Client Login', 'Get Started'],
+      navLabels.where(['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Careers', 'Contact', 'Client Login', 'Get Started'].contains),
+      ['Home', 'About', 'Services', 'Portfolio', 'Expertise', 'Careers', 'Contact', 'Client Login', 'Get Started'],
     );
-    for (final gone in ['Industries', 'Demo Projects', 'Careers']) {
+    for (final gone in ['Industries', 'Demo Projects']) {
       expect(find.descendant(of: find.byType(SiteNavbar), matching: find.text(gone)), findsNothing, reason: gone);
     }
 
