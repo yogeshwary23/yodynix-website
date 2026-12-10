@@ -9,7 +9,11 @@ import {
   loadApplication,
   MAX_NOTIFY_ATTEMPTS,
   pendingNotifications,
+  enquiryFromRow,
+  pendingEnquiryNotifications,
+  recordEnquiryNotification,
   recordNotification,
+  saveEnquiry,
   saveApplication,
   submissionIdFrom,
 } from '../src/store.js';
@@ -18,7 +22,7 @@ import {
 // runs the real migration, so the queries themselves are exercised.
 function d1() {
   const db = new DatabaseSync(':memory:');
-  for (const m of ['0001_applications.sql', '0002_applicant_confirmation.sql']) {
+  for (const m of ['0001_applications.sql', '0002_applicant_confirmation.sql', '0003_enquiries.sql', '0004_enquiry_description.sql']) {
     db.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   }
   return {
@@ -155,4 +159,40 @@ test('submission ids from the site are used only when well-formed', () => {
   assert.equal(submissionIdFrom('3f2a9c1e-1b2c-4d5e-8f90-123456789abc'), '3f2a9c1e-1b2c-4d5e-8f90-123456789abc');
   assert.notEqual(submissionIdFrom("x'; DROP TABLE"), "x'; DROP TABLE");
   assert.match(submissionIdFrom(''), /^[0-9a-f-]{36}$/);
+});
+
+const enquiry = (over = {}) => ({ fullName: 'Asha Patil', description: 'Need a shop website with an enquiry form.', mobile: '+91 98765 43210', services: ['Website Development', 'UI/UX Design'], ...over });
+
+test('saveEnquiry stores the enquiry and flags it for notification', async () => {
+  const e = env();
+  const r = await saveEnquiry(e, enquiry(), 'sub-00000001');
+  assert.equal(r.status, 'created');
+  const row = e.APPLICATIONS_DB.sqlite.prepare('SELECT * FROM enquiries').get();
+  assert.equal(row.full_name, 'Asha Patil');
+  assert.equal(row.mobile, '+91 98765 43210');
+  assert.equal(row.services, 'Website Development, UI/UX Design');
+  assert.equal(row.description, 'Need a shop website with an enquiry form.');
+  assert.equal(row.notify_status, 'pending');
+  assert.deepEqual(enquiryFromRow(row).services, ['Website Development', 'UI/UX Design']);
+});
+
+test('saveEnquiry: a retried submission or an immediate repeat is not saved twice', async () => {
+  const e = env();
+  const first = await saveEnquiry(e, enquiry(), 'sub-00000001');
+  assert.deepEqual(await saveEnquiry(e, enquiry(), 'sub-00000001'), { status: 'resubmitted', id: first.id });
+  assert.deepEqual(await saveEnquiry(e, enquiry(), 'sub-00000002'), { status: 'resubmitted', id: first.id });
+  assert.equal(e.APPLICATIONS_DB.sqlite.prepare('SELECT count(*) AS n FROM enquiries').get().n, 1);
+  // Different services from the same number is a new enquiry.
+  assert.equal((await saveEnquiry(e, enquiry({ services: ['Digital Marketing'] }), 'sub-00000003')).status, 'created');
+});
+
+test('enquiry notifications: failed sends are retried until sent', async () => {
+  const e = env();
+  const { id } = await saveEnquiry(e, enquiry(), 'sub-00000001', new Date('2026-01-01T10:00:00Z'));
+  const later = new Date('2026-01-01T10:10:00Z');
+  assert.equal((await pendingEnquiryNotifications(e, 5, later)).length, 1);
+  await recordEnquiryNotification(e, id, 'smtp down');
+  assert.equal((await pendingEnquiryNotifications(e, 5, later)).length, 1);
+  await recordEnquiryNotification(e, id, null);
+  assert.equal((await pendingEnquiryNotifications(e, 5, later)).length, 0);
 });

@@ -129,3 +129,81 @@ export async function loadApplication(env, row) {
     file: { filename: row.resume_name, mime: row.resume_mime, bytes: new Uint8Array(bytes) },
   };
 }
+
+// ── Contact page enquiries (table `enquiries`) ─────────────────────────────
+
+/** The same visitor (mobile + services) re-submitting within this window is
+ * treated as a repeat of the first, not a new enquiry. */
+export const ENQUIRY_DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+
+export function enquiryStorageConfigured(env) {
+  return Boolean(env.APPLICATIONS_DB);
+}
+
+/**
+ * Saves a validated enquiry.
+ * @returns {Promise<{ status: 'created' | 'resubmitted', id: string }>}
+ *   `resubmitted`: this submission (or an identical one just now) is already
+ *   saved and its email handled, so nothing new is sent. Throws on failure.
+ */
+export async function saveEnquiry(env, e, submissionId, now = new Date()) {
+  const db = env.APPLICATIONS_DB;
+  const previous = await db.prepare('SELECT id FROM enquiries WHERE submission_id = ?').bind(submissionId).first();
+  if (previous) return { status: 'resubmitted', id: previous.id };
+
+  const since = new Date(now.getTime() - ENQUIRY_DUPLICATE_WINDOW_MS).toISOString();
+  const services = e.services.join(', ');
+  const recent = await db
+    .prepare('SELECT id FROM enquiries WHERE mobile = ? AND services = ? AND created_at > ? LIMIT 1')
+    .bind(e.mobile, services, since)
+    .first();
+  if (recent) return { status: 'resubmitted', id: recent.id };
+
+  const id = crypto.randomUUID();
+  try {
+    await db
+      .prepare('INSERT INTO enquiries (id, submission_id, full_name, mobile, services, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, submissionId, e.fullName, e.mobile, services, e.description, now.toISOString())
+      .run();
+  } catch (err) {
+    const raced = await db.prepare('SELECT id FROM enquiries WHERE submission_id = ?').bind(submissionId).first();
+    if (raced) return { status: 'resubmitted', id: raced.id };
+    throw err;
+  }
+  return { status: 'created', id };
+}
+
+/** Records the outcome of one HR email attempt for an enquiry. */
+export async function recordEnquiryNotification(env, id, error, now = new Date()) {
+  const db = env.APPLICATIONS_DB;
+  if (error) {
+    await db
+      .prepare("UPDATE enquiries SET notify_status = 'failed', notify_attempts = notify_attempts + 1, notify_error = ? WHERE id = ?")
+      .bind(String(error).slice(0, 500), id)
+      .run();
+  } else {
+    await db
+      .prepare("UPDATE enquiries SET notify_status = 'sent', notify_attempts = notify_attempts + 1, notify_error = NULL, notified_at = ? WHERE id = ?")
+      .bind(now.toISOString(), id)
+      .run();
+  }
+}
+
+/** Enquiries whose HR email still needs sending, oldest first. */
+export async function pendingEnquiryNotifications(env, limit = 5, now = new Date()) {
+  const before = new Date(now.getTime() - 2 * 60 * 1000).toISOString();
+  const { results } = await env.APPLICATIONS_DB.prepare(
+    `SELECT * FROM enquiries
+     WHERE notify_status != 'sent' AND notify_attempts < ? AND created_at < ?
+     ORDER BY created_at LIMIT ?`,
+  )
+    .bind(MAX_NOTIFY_ATTEMPTS, before, limit)
+    .all();
+  return results ?? [];
+}
+
+/** Rebuilds the validated enquiry from a stored row. */
+export function enquiryFromRow(row) {
+  const services = row.services.split(', ');
+  return { fullName: row.full_name, mobile: row.mobile, description: row.description, services, service: row.services };
+}

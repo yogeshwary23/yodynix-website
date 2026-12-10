@@ -7,7 +7,7 @@ import 'package:yodynix_website/core/routing/app_router.dart';
 import 'package:yodynix_website/core/routing/app_routes.dart';
 import 'package:yodynix_website/features/demos/demo_catalog.dart';
 import 'package:yodynix_website/features/demos/demo_page.dart';
-import 'package:yodynix_website/features/contact/contact_form.dart';
+import 'package:yodynix_website/features/contact/contact_wizard.dart';
 import 'package:yodynix_website/features/home/home_page.dart';
 import 'package:yodynix_website/features/home/not_found_page.dart';
 import 'package:yodynix_website/features/industries/industries_page.dart';
@@ -267,9 +267,9 @@ void main() {
       await settle(tester);
       await tester.pump(const Duration(milliseconds: 900));
       expect(topPage(tester), isNull);
-      final form = find.byType(ContactForm);
+      final form = find.byType(ContactWizard);
       expect(form, findsOneWidget);
-      expect(find.descendant(of: form, matching: find.text(ServicesContent.websiteDemoRequest)), findsOneWidget);
+      expect(find.descendant(of: form, matching: find.text('Website Development')), findsOneWidget);
       // The form has been scrolled into view.
       final formRect = tester.getRect(form);
       expect(formRect.top, lessThan(size.height));

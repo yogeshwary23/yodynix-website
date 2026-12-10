@@ -10,13 +10,10 @@ const ORIGIN = 'http://localhost:8080';
 const outDir = process.argv[2];
 const valid = {
   fullName: 'Asha Patil',
-  businessName: 'Patil <b>Traders</b>',
-  email: 'asha.customer@example.com',
   mobile: '+91 98765 43210',
-  service: 'Website Development',
-  budget: 'Starter project (small scope)',
+  services: ['Website Development', 'AI Solutions & Chatbots'],
   description: 'We need a five-page website for our shop.\n.\nWith an enquiry form & a gallery <script>alert(1)</script>',
-  preferredContactMethod: 'Email',
+  submissionId: 'integration-test-0000000000000001',
   website: '',
   elapsedMs: 45000,
 };
@@ -66,10 +63,13 @@ await check('GET on /api/contact is refused', async () => {
   assert.equal((await fetch(`${BASE}/api/contact`, { headers: { Origin: ORIGIN } })).status, 405);
 });
 
-await check('valid enquiry is delivered via SMTP', async () => {
+await check('valid enquiry is saved, then delivered to HR via SMTP', async () => {
   const r = await post(valid);
   assert.equal(r.status, 200, await r.clone().text());
-  assert.deepEqual(await r.json(), { ok: true });
+  const body = await r.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.notified, true);
+  assert.ok(body.id);
   assert.equal(r.headers.get('access-control-allow-origin'), ORIGIN);
   const files = messages();
   assert.equal(files.length, 1);
@@ -79,27 +79,32 @@ await check('valid enquiry is delivered via SMTP', async () => {
   assert.equal(m.from, '<hr@yodynix.it.com>');
   assert.deepEqual(m.to, ['<hr@yodynix.it.com>']);
   const [head, ...rest] = m.data.split('\r\n\r\n');
-  assert.match(head, /^Reply-To: "Asha Patil" <asha\.customer@example\.com>$/m);
+  assert.ok(!/^Reply-To:/m.test(head), 'no applicant address, so no Reply-To');
   assert.match(head, /^From: YODYNIX Website <hr@yodynix\.it\.com>$/m);
   const parts = rest.join('\r\n\r\n').split(/--yodynix-[0-9a-f-]+/);
   const decode = (p) => Buffer.from(p.split('\r\n\r\n')[1].replace(/\s/g, ''), 'base64').toString('utf8');
   const text = decode(parts[1]);
   const html = decode(parts[2]);
   assert.match(text, /Customer Name: Asha Patil/);
-  assert.match(text, /Business Name: Patil <b>Traders<\/b>/);
+  assert.match(text, /WhatsApp \/ Mobile: \+91 98765 43210/);
+  assert.match(text, /Required Services: Website Development, AI Solutions & Chatbots/);
   assert.ok(text.includes('\n.\n'), 'dot line survives dot-stuffing');
-  assert.ok(html.includes('Patil &lt;b&gt;Traders&lt;/b&gt;'));
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(!html.includes('<script>'));
-  for (const label of ['Customer Name', 'Business Name', 'Customer Email', 'Mobile Number', 'Required Service', 'Project Budget', 'Preferred Contact Method', 'Submitted', 'Project Description']) {
-    assert.ok(html.includes(label), label);
-  }
+  for (const label of ['Customer Name', 'WhatsApp / Mobile', 'Required Services', 'Submitted', 'Description']) assert.ok(html.includes(label), label);
+  for (const gone of ['Email', 'Company', 'Budget', 'Timeline']) assert.ok(!html.includes(gone), `no ${gone} row`);
 });
-await check('invalid enquiry is rejected with field errors and not sent', async () => {
-  const r = await post({ ...valid, email: 'not-an-email', description: 'short' });
+await check('the same submission sent again is not stored or emailed twice', async () => {
+  const r = await post(valid);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).notified, undefined);
+  assert.equal(messages().length, 1);
+});
+await check('invalid enquiry (bad mobile, removed service, no description) is rejected and not sent', async () => {
+  const r = await post({ ...valid, submissionId: 'integration-test-0000000000000002', mobile: '12345', services: ['Digital Marketing'], description: '' });
   assert.equal(r.status, 400);
   const body = await r.json();
-  assert.deepEqual(Object.keys(body.fields).sort(), ['description', 'email']);
+  assert.deepEqual(Object.keys(body.fields).sort(), ['description', 'mobile', 'services']);
   assert.equal(messages().length, 1);
 });
 await check('honeypot submission gets a quiet 200 and is not sent', async () => {
@@ -111,10 +116,54 @@ await check('instant submission is rejected and not sent', async () => {
   assert.equal((await post({ ...valid, elapsedMs: 300 })).status, 400);
   assert.equal(messages().length, 1);
 });
-await check('rate limit: 6th request within a minute gets 429', async () => {
-  assert.equal((await post({ ...valid, email: 'x' })).status, 400); // 5th
-  const r = await post({ ...valid, email: 'x' }); // 6th
+await check('pages.dev and localhost origins may call the API; lookalikes may not', async () => {
+  for (const o of ['https://yodynix-website.pages.dev', 'http://localhost:53421']) {
+    const r = await fetch(`${BASE}/api/contact`, { method: 'OPTIONS', headers: { Origin: o } });
+    assert.equal(r.status, 204, o);
+    assert.equal(r.headers.get('access-control-allow-origin'), o);
+  }
+  const bad = await fetch(`${BASE}/api/contact`, { method: 'OPTIONS', headers: { Origin: 'https://yodynix-website.pages.dev.evil.com' } });
+  assert.equal(bad.status, 403);
+});
+await check('rate limit: the 6th request within a minute gets 429', async () => {
+  // Five requests have reached the limiter by now (valid, repeat, invalid, honeypot, too fast).
+  const r = await post({ ...valid, mobile: '1' });
   assert.equal(r.status, 429);
   assert.equal(r.headers.get('retry-after'), '60');
+});
+
+// Careers is a separate endpoint and must be unaffected: a real multipart
+// résumé upload is saved and emailed to HR with the file attached.
+console.log('# waiting 62s for the rate limit window to reset before the Careers check');
+await new Promise((resolve) => setTimeout(resolve, 62000));
+await check('careers application with a résumé is saved and emailed to HR with the attachment', async () => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries({
+    kind: 'internship',
+    position: 'UI/UX Design Intern',
+    fullName: 'Integration Test Applicant',
+    email: 'integration.test@example.com',
+    mobile: '+91 98765 43210',
+    education: 'B.Des. 2026',
+    skills: 'Figma, prototyping',
+    message: 'Integration test.',
+    submissionId: 'integration-careers-000000000001',
+    website: '',
+    elapsedMs: '45000',
+  })) form.set(k, v);
+  const pdf = new Uint8Array([...Buffer.from('%PDF-1.4\n% integration test resume\n%%EOF\n')]);
+  form.set('resume', new Blob([pdf], { type: 'application/pdf' }), 'integration-test-cv.pdf');
+  const before = messages().length;
+  const r = await fetch(`${BASE}/api/careers`, { method: 'POST', headers: { Origin: ORIGIN }, body: form });
+  assert.equal(r.status, 200, await r.clone().text());
+  const body = await r.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.notified, true);
+  const files = messages();
+  assert.equal(files.length, before + 1);
+  const newest = files.map((f) => join(outDir, f)).map((f) => ({ f, m: JSON.parse(readFileSync(f, 'utf8')) })).find((x) => /Content-Disposition: attachment; filename="[^"]+\.pdf"/.test(x.m.data));
+  assert.ok(newest, 'the résumé PDF is attached to the HR email');
+  assert.match(newest.m.data, /^Content-Type: multipart\/mixed;/m);
+  assert.deepEqual(newest.m.to, ['<hr@yodynix.it.com>']);
 });
 console.log(`# ${n} checks passed`);

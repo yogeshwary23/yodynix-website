@@ -36,6 +36,8 @@ export class SmtpError extends Error {
  * @param {string} o.message   full RFC 5322 message, CRLF line endings
  * @param {string} [o.heloName]
  * @param {number} [o.timeoutMs]
+ * @returns {Promise<string>} the server's final reply to the message, e.g. "250 2.0.0 Ok: queued as 4F2…" —
+ *   the provider's own message id, useful for tracing a delivery.
  */
 export async function sendMail({ host, port, username, password, from, to, message, heloName = 'yodynix.it.com', timeoutMs = 25000 }) {
   if (port === 25) throw new SmtpError('config', 'Port 25 is not allowed');
@@ -56,7 +58,7 @@ export async function sendMail({ host, port, username, password, from, to, messa
 
   const session = new SmtpSession(socket);
   try {
-    await Promise.race([timeout, converse(session, { secureTransport, username, password, from, to, message, heloName })]);
+    return await Promise.race([timeout, converse(session, { secureTransport, username, password, from, to, message, heloName })]);
   } finally {
     clearTimeout(timer);
     session.close();
@@ -89,7 +91,7 @@ async function converse(s, { secureTransport, username, password, from, to, mess
   await s.command('rcpt_to', `RCPT TO:<${to}>`, [250, 251]);
   await s.command('data', 'DATA', [354]);
   await s.write(`${dotStuff(message)}\r\n.\r\n`);
-  await s.expect('data_end', [250]);
+  const accepted = await s.expect('data_end', [250]);
 
   // The message is accepted at this point; a failed QUIT changes nothing.
   try {
@@ -97,6 +99,7 @@ async function converse(s, { secureTransport, username, password, from, to, mess
   } catch {
     /* ignore */
   }
+  return accepted.lines.at(-1);
 }
 
 class SmtpSession {

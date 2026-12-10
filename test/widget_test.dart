@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:yodynix_website/app/yodynix_app.dart';
-import 'package:yodynix_website/features/contact/contact_form.dart';
+import 'package:yodynix_website/features/contact/contact_wizard.dart';
 import 'package:yodynix_website/features/expertise/expertise_page.dart';
 import 'package:yodynix_website/features/expertise/expertise_section.dart';
 import 'package:yodynix_website/features/home/hero_stats_bar.dart';
@@ -26,7 +26,7 @@ void main() {
     testWidgets('homepage renders without layout errors on $label', (tester) async {
       await pumpAt(tester, size);
       expect(find.byType(HeroStatsBar), findsOneWidget);
-      expect(find.byType(ContactForm), findsOneWidget);
+      expect(find.byType(ContactWizard), findsOneWidget);
       // About, Services, Expertise and Internship live on their own pages.
       expect(find.byType(ServicesSection), findsNothing);
       expect(find.byType(ExpertiseSection), findsNothing);
@@ -56,15 +56,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('enquiry form shows validation errors when empty', (tester) async {
+  testWidgets('enquiry wizard starts on step 1 with Continue disabled until a service is chosen', (tester) async {
     await pumpAt(tester, const Size(1440, 900));
-    final send = find.text('Send Enquiry');
-    await tester.ensureVisible(send);
-    await tester.tap(send);
+    final cont = find.text('Continue');
+    await tester.ensureVisible(cont);
+    expect(find.text('STEP 1 OF 2'), findsOneWidget);
+    await tester.tap(cont);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('STEP 1 OF 2'), findsOneWidget, reason: 'Continue is disabled with nothing selected');
+    final card = find.descendant(of: find.byType(ContactWizard), matching: find.text('Website Development'));
+    await tester.ensureVisible(card);
     await tester.pump();
-    expect(find.text('Please enter your full name'), findsOneWidget);
-    expect(find.text('Please choose a service'), findsOneWidget);
-    expect(find.text('Please choose how you would like us to contact you'), findsOneWidget);
+    await tester.tap(card);
+    await tester.pump();
+    await tester.ensureVisible(cont);
+    await tester.pump();
+    await tester.tap(cont);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('STEP 2 OF 2'), findsOneWidget);
   });
 
   testWidgets('Get Started scrolls to the contact form', (tester) async {
@@ -75,7 +85,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final top = tester.getTopLeft(find.byType(ContactForm)).dy;
+    final top = tester.getTopLeft(find.byType(ContactWizard)).dy;
     expect(top, lessThan(900));
   });
 

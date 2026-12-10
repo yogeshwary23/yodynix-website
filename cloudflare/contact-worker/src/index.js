@@ -1,7 +1,7 @@
 // YODYNIX contact Worker.
 //
 //   GET  /api/health   liveness + whether the SMTP secrets are configured
-//   POST /api/contact  validate an enquiry and deliver it by SMTP
+//   POST /api/contact  validate a Contact page enquiry, save it (D1), then email HR
 //   POST /api/careers  validate a job or internship application (multipart
 //                      form with a résumé), save it (D1 + résumé in KV), then
 //                      email HR with the résumé attached
@@ -17,14 +17,20 @@
 import { buildApplicationMessage, MAX_RESUME_BYTES, validateApplication, validateResume } from './application.js';
 import { buildMessage } from './email.js';
 import {
+  enquiryFromRow,
+  enquiryStorageConfigured,
   loadApplication,
+  pendingEnquiryNotifications,
   pendingNotifications,
+  recordEnquiryNotification,
   recordNotification,
   saveApplication,
+  saveEnquiry,
   storageConfigured,
   submissionIdFrom,
 } from './store.js';
 import { SmtpError, sendMail } from './smtp.js';
+import { allowedOrigins } from './origins.js';
 import { validateEnquiry } from './validate.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -107,31 +113,63 @@ async function handleContact(request, env, origin, allowed, cors) {
   const result = validateEnquiry(body);
   if (!result.ok) return json({ ok: false, error: 'validation_failed', fields: result.errors }, 400, cors);
 
-  if (!isConfigured(env)) {
-    log('not_configured');
+  if (!enquiryStorageConfigured(env)) {
+    log('storage_not_configured');
     return json({ ok: false, error: 'not_configured' }, 503, cors);
   }
 
-  const username = env.SMTP_USERNAME.trim();
-  const receiver = env.CONTACT_RECEIVER_EMAIL.trim();
+  // 1. Save. Nothing is reported as submitted until this succeeds.
+  let saved;
   try {
-    await sendMail({
-      host: env.SMTP_HOST.trim(),
-      port: Number(env.SMTP_PORT),
-      username,
-      password: env.SMTP_PASSWORD,
-      from: username,
-      to: receiver,
-      message: buildMessage(result.data, { from: username, to: receiver }),
-    });
+    saved = await saveEnquiry(env, result.data, submissionIdFrom(body?.submissionId));
   } catch (err) {
-    // Only the stage and SMTP code are logged — no credentials, no form data.
-    log('smtp_failure', err instanceof SmtpError ? { stage: err.stage, code: err.code, detail: err.message } : { stage: 'unknown' });
-    return json({ ok: false, error: 'delivery_failed' }, 502, cors);
+    log('storage_failure', { detail: String(err?.message ?? err).slice(0, 200) });
+    return json({ ok: false, error: 'storage_failed' }, 500, cors);
   }
+  if (saved.status === 'resubmitted') {
+    // Already saved (a retry or an immediate repeat): no second email.
+    log('enquiry_resubmitted', { id: saved.id });
+    return json({ ok: true, id: saved.id }, 200, cors);
+  }
+  log('enquiry_saved', { id: saved.id });
 
-  log('enquiry_sent');
-  return json({ ok: true }, 200, cors);
+  // 2. Email HR. A failure keeps the enquiry and is retried by the cron.
+  const notified = await notifyEnquiry(env, saved.id, result.data, new Date());
+  return json({ ok: true, id: saved.id, notified }, 200, cors);
+}
+
+/** Sends the HR email for a saved enquiry and records the outcome. */
+async function notifyEnquiry(env, id, enquiry, submitted) {
+  let error = null;
+  let accepted = '';
+  if (!isConfigured(env)) {
+    error = 'SMTP is not configured';
+  } else {
+    const username = env.SMTP_USERNAME.trim();
+    const receiver = env.CONTACT_RECEIVER_EMAIL.trim();
+    try {
+      accepted = await sendMail({
+        host: env.SMTP_HOST.trim(),
+        port: Number(env.SMTP_PORT),
+        username,
+        password: env.SMTP_PASSWORD,
+        from: username,
+        to: receiver,
+        message: buildMessage(enquiry, { from: username, to: receiver, now: submitted }),
+      });
+    } catch (err) {
+      error = err instanceof SmtpError ? `${err.stage} ${err.code ?? ''} ${err.message}`.trim() : String(err?.message ?? err);
+    }
+  }
+  try {
+    await recordEnquiryNotification(env, id, error);
+  } catch (err) {
+    log('notify_record_failure', { id, detail: String(err?.message ?? err).slice(0, 200) });
+  }
+  if (error) log('notify_failure', { id, detail: error.slice(0, 200) });
+  // `accepted` is the mail server's own reply (with its queue id) for tracing in the provider's logs.
+  else log('enquiry_sent', { id, accepted });
+  return !error;
 }
 
 async function handleApplication(request, env, origin, allowed, cors) {
@@ -254,6 +292,15 @@ async function notifyHr(env, id, application, file, submitted) {
 
 /** Cron: resend HR emails that failed or never ran. */
 async function retryNotifications(env) {
+  if (enquiryStorageConfigured(env)) {
+    for (const row of await pendingEnquiryNotifications(env)) {
+      try {
+        await notifyEnquiry(env, row.id, enquiryFromRow(row), new Date(row.created_at));
+      } catch (err) {
+        log('notify_retry_failure', { id: row.id, detail: String(err?.message ?? err).slice(0, 200) });
+      }
+    }
+  }
   if (!storageConfigured(env)) return;
   for (const row of await pendingNotifications(env)) {
     try {
@@ -269,15 +316,6 @@ async function retryNotifications(env) {
 
 function isConfigured(env) {
   return Boolean(env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USERNAME && env.SMTP_PASSWORD && env.CONTACT_RECEIVER_EMAIL);
-}
-
-function allowedOrigins(env) {
-  return new Set(
-    String(env.ALLOWED_ORIGINS ?? '')
-      .split(',')
-      .map((o) => o.trim().replace(/\/$/, ''))
-      .filter(Boolean),
-  );
 }
 
 // Best-effort fallback when the rate-limit binding is unavailable (e.g. older

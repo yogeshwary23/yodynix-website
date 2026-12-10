@@ -15,6 +15,7 @@ import 'package:yodynix_website/app/yodynix_app.dart';
 import 'package:yodynix_website/repositories/content/careers_content.dart';
 import 'package:yodynix_website/repositories/content/services_content.dart';
 import 'package:yodynix_website/services/asset_registry.dart';
+import 'package:yodynix_website/shared/widgets/cards.dart';
 import 'package:yodynix_website/shared/widgets/social_icon.dart';
 
 import '../tool/sitemap/sitemap_routes.dart';
@@ -267,18 +268,18 @@ void main() {
       expect((painter.painter! as BrandGlyphPainter).platform, link.platform);
     }
 
-    // Contact: one Social Media card with a line per profile.
+    // Contact: one "Connect With Us" card with a tile per profile.
     opened.clear();
-    await tester.ensureVisible(find.text('Social Media'));
+    await tester.ensureVisible(find.text('Connect With Us'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Social Media'), findsOneWidget);
+    expect(find.text('Connect With Us'), findsOneWidget);
     for (final line in ['Instagram', 'Facebook', 'LinkedIn']) {
       await tester.tap(find.text(line));
       await tester.pump();
     }
     expect(opened, urls);
     // Each profile line carries its platform's mark.
-    final card = find.ancestor(of: find.text('Social Media'), matching: find.byType(Row)).last;
+    final card = find.ancestor(of: find.text('Connect With Us'), matching: find.byType(HoverCard)).first;
     for (final link in SocialConfig.links) {
       expect(
         find.descendant(of: card, matching: find.byWidgetPredicate((w) => w is BrandSocialIcon && w.platform == link.platform)),
