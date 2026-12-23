@@ -176,3 +176,21 @@ site's own 3D scenes (tool/render_scenes), not photographs.
 | `portfolio/brand_kit_builder_scene.webp` | 1581079289196-67865ea83118 | Mika Baumeister |
 | `portfolio/taskflow_scene.webp` | 1775513999069-318837c9b21b | Andrii Solok |
 | `portfolio/campaign_planner_scene.webp` | 1542744173-8e7e53415bb0 | Campaign Creators |
+
+## Homepage hero slider (Unsplash License)
+
+`hero_slides/*.webp` are compositions (crop, warm grade and a fade into the
+charcoal stage) of photographs already listed above; rebuild them with
+`node tool/render_scenes/hero_slides.js`. These photos also appear elsewhere
+on the site, so swap any of them for a hero-only photo by editing the table at
+the top of that script.
+
+| Slide | Source photo |
+|---|---|
+| `hero_slides/brand*` | `business/hero.webp` |
+| `hero_slides/website*` | `services/website_development.webp` |
+| `hero_slides/mobile*` | `business/mobile_app_development.webp` |
+| `hero_slides/software*` | `services/digital_marketing.webp` |
+| `hero_slides/ecommerce*` | `services/ecommerce_development.webp` |
+| `hero_slides/ai*` | `internship_careers/ai_automation.webp` |
+

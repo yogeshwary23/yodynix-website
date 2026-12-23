@@ -68,6 +68,8 @@ flutter:
   assets:
     - assets/images/brand/
     - assets/images/hero/
+    # Hero slider backdrops, rendered by tool/render_scenes/hero_slides.js.
+    - assets/images/hero_slides/
     - assets/images/about/
     - assets/images/services/
     # Still renders of the 3D scenes, used on phones and without WebGL.

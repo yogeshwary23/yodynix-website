@@ -67,8 +67,10 @@
   <link rel="preload" href="assets/assets/fonts/Inter-Medium.ttf" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/fonts/Inter-SemiBold.ttf" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/fonts/Inter-Bold.ttf" as="fetch" crossorigin>
-  <!-- The hero's main showcase screenshot (lib/features/home/hero_showcase.dart). -->
-  <link rel="preload" href="assets/assets/images/hero/showcase_bhairav_group.webp" as="fetch" crossorigin fetchpriority="high">
+  <!-- The hero slider's first slide only: widescreen art on desktop and
+       tablets in landscape, portrait art below 1024px (hero_slider.dart). -->
+  <link rel="preload" href="assets/assets/images/hero_slides/brand.webp" as="fetch" crossorigin fetchpriority="high" media="(min-width: 1024px)">
+  <link rel="preload" href="assets/assets/images/hero_slides/brand_m.webp" as="fetch" crossorigin fetchpriority="high" media="(max-width: 1023px)">
   <script>
     // Old hash links (/#/careers) open the same page at its clean URL.
     (function () {
