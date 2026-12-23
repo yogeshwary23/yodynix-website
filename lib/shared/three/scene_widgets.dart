@@ -6,32 +6,6 @@ import '../widgets/smart_image.dart';
 import 'interactive_3d_object.dart';
 import 'scene3d.dart';
 
-/// The homepage's signature sculpture. Always live (lighter on phones),
-/// with parallax driven by the pointer anywhere over the hero.
-class Hero3DScene extends StatelessWidget {
-  const Hero3DScene({super.key, required this.fallback, this.pointer, this.background});
-
-  final Widget fallback;
-  final ValueListenable<Offset>? pointer;
-
-  /// Null (the default) keeps the canvas transparent over the hero backdrop.
-  final Color? background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Interactive3DObject(
-      scene: Scene3D.hero,
-      semanticLabel:
-          'A liquid-gold and platinum ribbon sculpture woven around a morphing glass core, '
-          'with floating metallic rings, chrome spheres and glass cubes in drifting gold dust.',
-      fallback: fallback,
-      background: background,
-      pointer: pointer,
-      essential: true,
-    );
-  }
-}
-
 /// The 3D concept for a service, in the shared chrome-and-glass language.
 class Service3DVisual extends StatelessWidget {
   const Service3DVisual({super.key, required this.serviceId, required this.fallback, this.focus = 0, this.background = AppColors.white});

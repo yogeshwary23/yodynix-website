@@ -65,7 +65,8 @@ void main() {
     await settle(tester);
     expect(find.byType(PortfolioPage), findsOneWidget);
     for (final p in WorkContent.projects) {
-      expect(find.text(p.name, skipOffstage: false), findsOneWidget, reason: p.name);
+      // The homepage hero (still mounted underneath) also names some projects.
+      expect(find.descendant(of: find.byType(PortfolioPage), matching: find.text(p.name, skipOffstage: false)), findsOneWidget, reason: p.name);
     }
 
     final study = WorkContent.projects.firstWhere((p) => p.caseStudy != null);
@@ -111,7 +112,8 @@ void main() {
     final workRoutes = {for (final w in WorkContent.projects) ?w.route};
     final library = [for (final p in projects) if (!workRoutes.contains(p.demoRoute)) p];
     for (final p in projects) {
-      expect(find.text(p.name, skipOffstage: false), findsOneWidget, reason: p.name);
+      // The homepage hero (still mounted underneath) also names some projects.
+      expect(find.descendant(of: find.byType(PortfolioPage), matching: find.text(p.name, skipOffstage: false)), findsOneWidget, reason: p.name);
     }
 
     // The status filter counts library projects as demos and hides them for
